@@ -1,0 +1,27 @@
+# Claude Code context (lokal saja)
+CLAUDE.md
+
+# Model weights & medical data
+*.pt
+*.pth
+*.nii
+*.nii.gz
+*.npy
+*.npz
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# GCP credentials
+*.json.key
+service-account*.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
