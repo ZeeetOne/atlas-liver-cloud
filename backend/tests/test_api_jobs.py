@@ -1,0 +1,197 @@
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+
+from atlas_api.main import create_app
+from atlas_api.ratelimit import RateLimiter
+from atlas_cloud.jobs import InMemoryJobStore, JobStatus
+from atlas_cloud.paths import result_path
+from atlas_cloud.settings import Settings
+from atlas_cloud.storage import LocalBlobStore
+
+NOW = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
+
+
+def make(tmp_path, **overrides):
+    settings = Settings(
+        gcp_project="p", gcs_bucket="b", allowed_origins=["http://ui.test"], **overrides
+    )
+    jobs = InMemoryJobStore()
+    blobs = LocalBlobStore(tmp_path)
+    app = create_app(settings, jobs, blobs, now=lambda: NOW)
+    return TestClient(app), jobs, blobs
+
+
+def create(client, filename="scan.nii.gz", size=1000, **kw):
+    return client.post("/api/jobs", json={"filename": filename, "size_bytes": size}, **kw)
+
+
+def test_create_job_success(tmp_path):
+    client, jobs, _ = make(tmp_path)
+    r = create(client)
+    assert r.status_code == 201
+    body = r.json()
+    assert body["upload_method"] == "PUT"
+    assert body["upload_headers"] == {"Content-Type": "application/octet-stream"}
+    assert body["expires_in"] == 900
+    assert body["upload_url"]
+    job = jobs.get(body["job_id"])
+    assert job.status == JobStatus.awaiting_upload
+    assert job.input_path == f"uploads/{job.id}/input.nii.gz"
+    assert job.filename == "scan.nii.gz"
+    assert job.created_at == NOW
+    assert job.expire_at == NOW + timedelta(days=7)
+
+
+def test_create_job_nii_extension(tmp_path):
+    client, jobs, _ = make(tmp_path)
+    job_id = create(client, filename="SCAN.NII").json()["job_id"]
+    assert jobs.get(job_id).input_path == f"uploads/{job_id}/input.nii"
+
+
+def test_paused(tmp_path):
+    client, jobs, _ = make(tmp_path)
+    jobs.paused = True
+    r = create(client)
+    assert (r.status_code, r.json()) == (503, {"detail": "service_paused"})
+    assert client.get("/api/status").json() == {"paused": True}
+
+
+def test_invalid_extension(tmp_path):
+    client, _, _ = make(tmp_path)
+    r = create(client, filename="scan.dcm")
+    assert (r.status_code, r.json()) == (400, {"detail": "invalid_extension"})
+
+
+def test_file_too_large(tmp_path):
+    client, _, _ = make(tmp_path, max_upload_bytes=100)
+    r = create(client, size=101)
+    assert (r.status_code, r.json()) == (413, {"detail": "file_too_large"})
+
+
+@pytest.mark.parametrize(
+    "body", [{"filename": "", "size_bytes": 5}, {"filename": "a.nii", "size_bytes": 0}]
+)
+def test_validation(tmp_path, body):
+    client, _, _ = make(tmp_path)
+    assert client.post("/api/jobs", json=body).status_code == 422
+
+
+def test_rate_limited_per_ip_and_xff(tmp_path):
+    client, _, _ = make(tmp_path, daily_job_quota=100, max_active_jobs=100)
+    for _ in range(10):
+        assert create(client, headers={"X-Forwarded-For": "1.1.1.1, 9.9.9.9"}).status_code == 201
+    r = create(client, headers={"X-Forwarded-For": "1.1.1.1"})
+    assert (r.status_code, r.json()) == (429, {"detail": "rate_limited"})
+    # a different client IP is unaffected
+    assert create(client, headers={"X-Forwarded-For": "2.2.2.2"}).status_code == 201
+
+
+def test_rate_limiter_window_slides():
+    t = [0.0]
+    rl = RateLimiter(limit=2, window=60, clock=lambda: t[0])
+    assert rl.allow("a") and rl.allow("a") and not rl.allow("a")
+    t[0] = 61
+    assert rl.allow("a")
+
+
+def test_busy(tmp_path):
+    client, jobs, _ = make(tmp_path, max_active_jobs=1)
+    jid = create(client).json()["job_id"]
+    jobs.mark_queued(jid)
+    r = create(client)
+    assert (r.status_code, r.json()) == (503, {"detail": "busy"})
+
+
+def test_daily_quota_and_rejections_do_not_consume(tmp_path):
+    client, _, _ = make(tmp_path, daily_job_quota=1, max_upload_bytes=100)
+    # rejected earlier in the order -> must not burn the quota
+    assert create(client, size=101).status_code == 413
+    assert create(client, filename="x.txt").status_code == 400
+    assert create(client, size=10).status_code == 201
+    r = create(client, size=10)
+    assert (r.status_code, r.json()) == (429, {"detail": "daily_quota_reached"})
+
+
+def test_daily_quota_uses_clock_day(tmp_path):
+    settings = Settings(gcp_project="p", gcs_bucket="b", daily_job_quota=1)
+    jobs = InMemoryJobStore()
+    clock = [NOW]
+    client = TestClient(create_app(settings, jobs, LocalBlobStore(tmp_path), now=lambda: clock[0]))
+    assert create(client).status_code == 201
+    assert create(client).status_code == 429
+    clock[0] = NOW + timedelta(days=1)
+    assert create(client).status_code == 201
+
+
+def test_uploaded_flow(tmp_path):
+    client, jobs, blobs = make(tmp_path)
+    jid = create(client).json()["job_id"]
+    r = client.post(f"/api/jobs/{jid}/uploaded")
+    assert (r.status_code, r.json()) == (409, {"detail": "upload_missing"})
+    path = jobs.get(jid).input_path
+    (tmp_path / path).parent.mkdir(parents=True)
+    (tmp_path / path).write_bytes(b"x" * 10)
+    r = client.post(f"/api/jobs/{jid}/uploaded")
+    assert (r.status_code, r.json()) == (200, {"status": "queued"})
+    assert jobs.get(jid).status == JobStatus.queued
+    assert blobs.exists(path)
+
+
+def test_uploaded_too_large_and_unknown(tmp_path):
+    client, jobs, _ = make(tmp_path, max_upload_bytes=5)
+    jid = create(client, size=5).json()["job_id"]
+    path = jobs.get(jid).input_path
+    (tmp_path / path).parent.mkdir(parents=True)
+    (tmp_path / path).write_bytes(b"x" * 6)
+    r = client.post(f"/api/jobs/{jid}/uploaded")
+    assert (r.status_code, r.json()) == (413, {"detail": "file_too_large"})
+    assert jobs.get(jid).status == JobStatus.awaiting_upload
+    assert client.post("/api/jobs/nope/uploaded").status_code == 404
+
+
+def test_get_job_running_vs_done(tmp_path):
+    client, jobs, _ = make(tmp_path)
+    jid = create(client).json()["job_id"]
+    jobs.update(jid, status=JobStatus.running, stage="inference", progress=0.5)
+    body = client.get(f"/api/jobs/{jid}").json()
+    assert body["status"] == "running" and body["stage"] == "inference"
+    assert body["progress"] == 0.5 and body["filename"] == "scan.nii.gz"
+    assert body["created_at"] == "2026-11-30T12:00:00+00:00"
+    assert "mask_url" not in body and "input_url" not in body
+
+    jobs.update(
+        jid,
+        status=JobStatus.done,
+        mask_path=result_path(jid),
+        summary={"liver_ml": 1.0},
+        finished_at=NOW,
+    )
+    body = client.get(f"/api/jobs/{jid}").json()
+    assert body["status"] == "done" and body["summary"] == {"liver_ml": 1.0}
+    assert body["mask_url"] and body["input_url"]
+    assert body["finished_at"] == "2026-11-30T12:00:00+00:00"
+
+
+def test_get_unknown_job(tmp_path):
+    client, _, _ = make(tmp_path)
+    r = client.get("/api/jobs/nope")
+    assert (r.status_code, r.json()) == (404, {"detail": "not_found"})
+
+
+def test_health_and_status(tmp_path):
+    client, _, _ = make(tmp_path)
+    assert client.get("/api/healthz").json() == {"ok": True}
+    assert client.get("/api/status").json() == {"paused": False}
+
+
+def test_cors(tmp_path):
+    client, _, _ = make(tmp_path)
+    r = client.options(
+        "/api/jobs",
+        headers={"Origin": "http://ui.test", "Access-Control-Request-Method": "POST"},
+    )
+    assert r.headers["access-control-allow-origin"] == "http://ui.test"
+    r = client.get("/api/healthz", headers={"Origin": "http://evil.test"})
+    assert "access-control-allow-origin" not in r.headers

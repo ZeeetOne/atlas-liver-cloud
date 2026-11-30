@@ -1,0 +1,48 @@
+"""FastAPI app factory for the public API."""
+
+from collections.abc import Callable
+from datetime import UTC, datetime
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from atlas_api.ratelimit import RateLimiter
+from atlas_api.routes_jobs import router as jobs_router
+from atlas_cloud.deps import build_stores
+from atlas_cloud.jobs import JobStore
+from atlas_cloud.settings import Settings, get_settings
+from atlas_cloud.storage import BlobStore
+
+
+def _utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+def create_app(
+    settings: Settings | None = None,
+    jobs: JobStore | None = None,
+    blobs: BlobStore | None = None,
+    *,
+    now: Callable[[], datetime] = _utcnow,
+    limiter: RateLimiter | None = None,
+) -> FastAPI:
+    settings = settings or get_settings()
+    if jobs is None or blobs is None:
+        built_jobs, built_blobs = build_stores(settings)
+        jobs, blobs = jobs or built_jobs, blobs or built_blobs
+
+    app = FastAPI(title="ATLAS Liver Cloud API")
+    app.state.settings = settings
+    app.state.jobs = jobs
+    app.state.blobs = blobs
+    app.state.now = now
+    app.state.limiter = limiter or RateLimiter()
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.allowed_origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["*"],
+    )
+    app.include_router(jobs_router)
+    return app
