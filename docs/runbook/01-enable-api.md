@@ -30,6 +30,7 @@ Enable API sendiri gratis.
 | **Cloud Billing Budget API** | `billingbudgets.googleapis.com` | budget (opsional untuk Console, perlu untuk `gcloud billing budgets`) | **belum** |
 | **Cloud Functions API** | `cloudfunctions.googleapis.com` | deploy kill switch | **belum** |
 | Cloud Logging API | `logging.googleapis.com` | log Cloud Build & Cloud Run | ✓ |
+| **Secret Manager API** | `secretmanager.googleapis.com` | menyimpan token koneksi GitHub untuk Cloud Build repository 2nd gen (07 opsi A) | **belum** |
 
 - **Kenapa `iamcredentials`?** API ini yang menyediakan `signBlob` (menandatangani signed URL tanpa file key) dan
   pembuatan token identitas. Tanpanya API kita gagal membuat URL upload.
@@ -44,7 +45,7 @@ gcloud services enable \
   firestore.googleapis.com pubsub.googleapis.com storage.googleapis.com \
   iam.googleapis.com iamcredentials.googleapis.com eventarc.googleapis.com \
   cloudscheduler.googleapis.com billingbudgets.googleapis.com \
-  cloudfunctions.googleapis.com logging.googleapis.com \
+  cloudfunctions.googleapis.com logging.googleapis.com secretmanager.googleapis.com \
   --project=$PROJECT_ID
 
 # verifikasi

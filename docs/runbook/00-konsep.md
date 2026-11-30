@@ -50,7 +50,7 @@ ini.
 ## Perjalanan satu job (end-to-end)
 
 1. **Buat job.** Browser `POST /api/jobs {filename, size_bytes}` → Firebase Hosting meneruskan ke `atlas-api`.
-   API mengecek: layanan tidak di-pause, ekstensi `.nii`/`.nii.gz`, ukuran ≤ 200 MB, rate limit per IP, job aktif < 4,
+   API mengecek: layanan tidak di-pause, ekstensi `.nii`/`.nii.gz`, ukuran ≤ 200 MB, rate limit sederhana (lihat catatan di bawah), job aktif < 4,
    kuota harian (10/hari). Lalu membuat dokumen `jobs/{job_id}` status `awaiting_upload` dan mengembalikan
    **V4 signed PUT URL** (berlaku 15 menit).
 2. **Upload langsung ke GCS.** Browser `PUT` file ke URL itu — file **tidak lewat** API (hemat CPU/memori API dan
@@ -70,14 +70,22 @@ ini.
    - Worker penuh (2 instance × 1 request) → Cloud Run menolak → Pub/Sub retry dengan backoff 10–600 s (antrean gratis).
    - Gagal 20× → pesan dipindah ke **DLQ** `atlas-uploads-dlq` → push ke `atlas-api /internal/dlq` → job `failed`.
    - Job macet (`running` > 20 menit, atau `awaiting_upload` > 30 menit) → **sweeper** (Cloud Scheduler) → `failed`.
-9. **Bersih-bersih otomatis.** Lifecycle bucket menghapus `uploads/` & `results/` setelah 7 hari; TTL Firestore
-   menghapus dokumen job setelah `expire_at` (created_at + 7 hari).
+9. **Bersih-bersih otomatis.** Lifecycle bucket menghapus `uploads/` & `results/` secara permanen setelah ±7 hari
+   (lifecycle bisa telat ±1 hari; permanen karena versioning & soft delete dimatikan di 05.2); TTL Firestore
+   menghapus dokumen job setelah `expire_at` (created_at + 7 hari, juga bisa telat ±1 hari).
 
 ## Lapisan pengaman biaya
 
-`max instances` (worker 2, api 3) · scale to zero (min 0) · batas upload 200 MB · rate limit per IP · kuota 10 job/hari ·
+`max instances` (worker 2, api 3) · scale to zero (min 0) · batas upload 200 MB · rate limit (in-memory) · kuota 10 job/hari ·
 maks 4 job aktif · budget Rp 85.000 + kill switch. Budget adalah **batas lunak** (data billing telat beberapa jam);
 lapisan lain yang menahan lonjakan dalam jeda itu.
+
+> **Keterbatasan yang diketahui — rate limit tidak benar-benar per IP.** API mengambil IP klien dari entri
+> **terakhir** `X-Forwarded-For`. Lewat rewrite Firebase Hosting, entri terakhir kemungkinan besar adalah IP proxy
+> Firebase/Google, bukan IP user, sehingga semua user berbagi satu "ember" rate limit (efektif global). Selain itu
+> limiter-nya in-memory per instance (api bisa sampai 3 instance). Untuk demo ini diterima: yang benar-benar
+> membatasi biaya adalah **kuota harian** (counter Firestore, global) dan batas job aktif. Smoke test (file 10)
+> berisi langkah memeriksa header ini di log.
 
 ## Glosarium
 

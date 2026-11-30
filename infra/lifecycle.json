@@ -6,11 +6,11 @@
     },
     {
       "action": { "type": "Delete" },
-      "condition": { "isLive": false, "numNewerVersions": 2 }
+      "condition": { "isLive": false, "matchesPrefix": ["uploads/", "results/"] }
     },
     {
       "action": { "type": "Delete" },
-      "condition": { "daysSinceNoncurrentTime": 7 }
+      "condition": { "isLive": false, "daysSinceNoncurrentTime": 7 }
     }
   ]
 }

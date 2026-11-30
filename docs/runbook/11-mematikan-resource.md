@@ -1,7 +1,7 @@
 # 11 — Mematikan resource setelah penilaian
 
 **Kenapa?** Arsitektur ini sebagian besar *scale to zero*, jadi saat idle biayanya kecil — tapi tidak nol:
-storage image Artifact Registry (±GB), object bucket (termasuk versi noncurrent & soft delete), dan siapa pun yang
+storage image Artifact Registry (±GB), object bucket (termasuk versi noncurrent & soft delete kalau 05.2 dilewati), dan siapa pun yang
 tahu URL bisa memicu inference. Setelah penilaian, matikan bertahap dari yang paling aman (reversible) sampai yang
 permanen.
 
@@ -32,7 +32,7 @@ gcloud scheduler jobs pause atlas-sweep --location=$REGION
 | Resource | Console | Catatan |
 |---|---|---|
 | Cloud Run `atlas-worker`, `atlas-api` | Cloud Run → centang → **Delete** | Bisa dibuat ulang dengan Cloud Build (07). Kalau hanya ingin "tidur": cukup A, karena min instances 0 = tidak ada biaya CPU saat idle. |
-| Function `atlas-killswitch` | Cloud Run → `atlas-killswitch` → **Delete** (trigger Eventarc ikut dihapus; cek di Eventarc → Triggers) | |
+| Function `atlas-killswitch` | Cloud Run → centang `atlas-killswitch` → **Delete**; lalu ☰ → **Eventarc** → **Triggers** → hapus trigger milik function itu (nama diawali `atlas-killswitch-`) bila masih ada | Dibuat lewat "Write a function" → wujudnya service Cloud Run + trigger Eventarc |
 | Cloud Scheduler `atlas-sweep` | Cloud Scheduler → ⋮ → **Delete** | |
 | Subscriptions `atlas-uploads-worker`, `atlas-uploads-dlq-api` | Pub/Sub → Subscriptions → **Delete** | Hapus subscription dulu, baru topic |
 | Topics `atlas-uploads`, `atlas-uploads-dlq`, `atlas-budget` | Pub/Sub → Topics → **Delete** | Hapus notification bucket juga (C3) |
@@ -45,7 +45,9 @@ gcloud scheduler jobs pause atlas-sweep --location=$REGION
 ```bash
 gcloud run services delete atlas-worker --region=$REGION --quiet
 gcloud run services delete atlas-api --region=$REGION --quiet
-gcloud functions delete atlas-killswitch --gen2 --region=$REGION --quiet
+gcloud run services delete atlas-killswitch --region=$REGION --quiet
+gcloud eventarc triggers list --location=$REGION            # cari trigger atlas-killswitch-...
+gcloud eventarc triggers delete <NAMA_TRIGGER> --location=$REGION --quiet
 gcloud scheduler jobs delete atlas-sweep --location=$REGION --quiet
 gcloud pubsub subscriptions delete atlas-uploads-worker atlas-uploads-dlq-api
 gcloud pubsub topics delete atlas-uploads atlas-uploads-dlq atlas-budget
@@ -58,11 +60,11 @@ gcloud artifacts repositories delete atlas-repo --location=$REGION --quiet
 
 | Langkah | Console | Catatan |
 |---|---|---|
-| C1. Upload & hasil | Tidak perlu apa-apa: lifecycle (7 hari) + versi noncurrent (7 hari) + soft delete (7 hari) membersihkan sendiri. Kalau mau segera: Cloud Storage → bucket → folder `uploads/`, `results/` → **Delete** | Data medis: lebih cepat dihapus lebih baik |
+| C1. Upload & hasil | Tidak perlu apa-apa: lifecycle menghapusnya permanen setelah ±7 hari (asal 05.2 sudah dijalankan; kalau versioning/soft delete masih ON, sisa versi bisa bertahan lebih lama). Kalau mau segera: Cloud Storage → bucket → folder `uploads/`, `results/` → **Delete** (Console menghapus versi live; cek tab versi/soft-deleted object bila versioning pernah ON) | Data medis: lebih cepat dihapus lebih baik. Object yang sudah masuk soft delete tetap ditahan sampai masanya habis |
 | C2. Model `models/best.pt` | **Simpan** kalau mungkin dipakai lagi (biaya ±beberapa ratus MB, sangat kecil). Hapus hanya bila yakin; sumber asli ada di Google Drive | |
 | C3. Notification bucket | Cloud Shell: lihat blok di bawah | Tidak ada di Console |
 | C4. Firestore | Dokumen `jobs` terhapus sendiri oleh TTL. Database `(default)` dan `atlas-db` (lama, tidak dipakai): Firestore → pilih database → **Delete database** | Penghapusan database permanen |
-| C5. Bucket seluruhnya | Cloud Storage → centang bucket → **Delete** | **Permanen** (setelah masa soft delete); hapus hanya bila semua isi tidak dibutuhkan |
+| C5. Bucket seluruhnya | Cloud Storage → centang bucket → **Delete** | **Permanen** (kalau soft delete masih aktif, bucket bisa dipulihkan selama masa itu); hapus hanya bila semua isi tidak dibutuhkan |
 | C6. Service account | IAM & Admin → Service Accounts → hapus `atlas-*-sa`, `atlas-pubsub-invoker`, `atlas-run-sa` (lama) | SA yang dihapus bisa di-*undelete* dalam 30 hari (cek) |
 
 <details><summary>gcloud setara</summary>
@@ -70,7 +72,9 @@ gcloud artifacts repositories delete atlas-repo --location=$REGION --quiet
 ```bash
 gcloud storage buckets notifications list gs://$BUCKET
 gcloud storage buckets notifications delete gs://$BUCKET      # hapus semua konfigurasi notifikasi bucket
-gcloud storage rm -r gs://$BUCKET/uploads/ gs://$BUCKET/results/
+# --all-versions: ikut hapus versi noncurrent (sisa masa versioning ON). Object yang sudah di soft delete
+# tetap ditahan sampai retensinya habis (lihat: gcloud storage ls --soft-deleted gs://$BUCKET/**)
+gcloud storage rm -r --all-versions gs://$BUCKET/uploads/ gs://$BUCKET/results/
 gcloud firestore databases delete --database=atlas-db
 ```
 </details>

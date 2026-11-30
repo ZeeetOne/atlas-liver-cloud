@@ -99,21 +99,22 @@ gcloud run services list --region=$REGION
 
 ## Langkah 7.2 — Salin URL kedua service
 
-- **Console:** **Cloud Run** → klik `atlas-worker` → URL di bagian atas halaman (format
-  `https://atlas-worker-<...>.europe-west9.run.app`). Ulangi untuk `atlas-api`.
-- Cloud Run memberi dua bentuk URL yang sama-sama valid: `https://atlas-worker-1096284711640.europe-west9.run.app`
-  (deterministik) dan `https://atlas-worker-<hash>-od.a.run.app`. **Pilih satu (yang tampil di Console) dan pakai
-  persis sama di semua tempat** — env var, audience subscription, audience scheduler. **Tanpa slash di akhir.**
-- Simpan di Cloud Shell supaya blok `gcloud` di bawah bisa dipakai:
+- Cloud Run memberi **dua bentuk URL** yang sama-sama bisa dibuka: `https://atlas-worker-1096284711640.europe-west9.run.app`
+  (deterministik) dan `https://atlas-worker-<hash>-od.a.run.app`. Tapi untuk **audience OIDC**, kode membandingkan
+  string secara persis — token dengan `aud` bentuk A ditolak oleh service yang `PUSH_AUTH_AUDIENCE`-nya bentuk B.
+- **Aturannya: pakai SATU bentuk saja, yaitu nilai `status.url`** dari perintah di bawah, untuk
+  `PUSH_AUTH_AUDIENCE` (7.3), *Audience* subscription (7.5, 7.6, 9.5) dan *Audience* Cloud Scheduler (08).
+  Tanpa slash di akhir.
+- Ambil di Cloud Shell (jalankan ulang setiap membuka Cloud Shell baru):
 
 ```bash
-export WORKER_URL=https://atlas-worker-....run.app   # isi dari Console
-export API_URL=https://atlas-api-....run.app
-# atau baca otomatis:
 export WORKER_URL=$(gcloud run services describe atlas-worker --region=$REGION --format='value(status.url)')
 export API_URL=$(gcloud run services describe atlas-api --region=$REGION --format='value(status.url)')
 echo $WORKER_URL $API_URL
 ```
+
+- **Console:** **Cloud Run** → klik `atlas-worker` → URL di bagian atas halaman. Kalau Console menampilkan lebih dari
+  satu URL, pilih yang **sama persis** dengan output `echo` di atas (cek). Ulangi untuk `atlas-api`.
 
 ## Langkah 7.3 — Set `PUSH_AUTH_AUDIENCE` di KEDUA service (+ cek `ALLOWED_ORIGINS`)
 
@@ -297,8 +298,15 @@ Jalankan di Cloud Shell (atau laptop):
 curl -s $API_URL/api/healthz                 # {"ok":true}
 curl -s $API_URL/api/status                  # {"paused":false}
 curl -s -o /dev/null -w '%{http_code}\n' -X POST $API_URL/internal/sweep   # 401 (tanpa token)
-curl -s -o /dev/null -w '%{http_code}\n' $WORKER_URL/healthz               # 403 (worker privat)
+curl -s -o /dev/null -w '%{http_code}\n' -X POST $WORKER_URL/pubsub/push   # 403 (worker privat, ditolak IAM Cloud Run)
 ```
+
+- Jalankan di **Cloud Shell** (bash). Di Windows PowerShell 5.1, `curl` adalah alias `Invoke-WebRequest` dengan opsi
+  berbeda — pakai `curl.exe` dengan argumen yang sama, atau Cloud Shell saja.
+- Catatan (cek): beberapa path berakhiran `z` (mis. `/healthz`) bisa dicadangkan oleh infrastruktur Google di
+  domain `run.app`, sehingga `GET .../api/healthz` mungkin dijawab 404 oleh Google, bukan oleh app. Kalau itu
+  terjadi, `GET $API_URL/api/status` (→ `{"paused":false}`) cukup sebagai bukti api hidup. Untuk worker, cek
+  privatnya lewat `POST /pubsub/push` tanpa token (403 dari Cloud Run, request tidak sampai ke app).
 
 - **Console:** **Cloud Run → atlas-worker → Logs**: cari baris `model loaded arch=... epoch=...` (muncul setiap instance
   start, termasuk saat deploy/revision baru dibuat; setelah idle, worker *scale to zero* dan baris ini muncul lagi

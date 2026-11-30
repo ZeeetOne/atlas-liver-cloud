@@ -68,9 +68,11 @@ cd ..
 firebase deploy --only hosting
 ```
 
-- **Cek:**
+- **Cek** (perintah `curl` di bawah: jalankan di Cloud Shell, atau di PowerShell 5.1 pakai `curl.exe` — `curl` di
+  PowerShell 5.1 adalah alias `Invoke-WebRequest`):
   - Output deploy menampilkan *Hosting URL*: `https://atlas-liver-cloud.web.app`.
-  - `curl https://atlas-liver-cloud.web.app/api/healthz` → `{"ok":true}` (bukti rewrite ke Cloud Run bekerja).
+  - `curl https://atlas-liver-cloud.web.app/api/healthz` → `{"ok":true}` (bukti rewrite ke Cloud Run bekerja;
+    kalau 404 dari Google, lihat catatan `/healthz` di 07.8 — cek — dan pakai `/api/status`).
   - `curl https://atlas-liver-cloud.web.app/api/status` → `{"paused":false}`.
   - Firebase console → **Hosting** → riwayat *release* bertambah.
 
@@ -92,7 +94,8 @@ Buka beberapa tab Console sekalian: Firestore Data, Cloud Run `atlas-worker` →
 | 6 | **Pub/Sub → Subscriptions → atlas-uploads-worker → Metrics** | *Unacked messages* kembali ke 0 |
 | 7 | Halaman job di browser | Viewer NiiVue menampilkan MRI + overlay liver (hijau) & tumor (merah); kartu ringkasan: volume liver (mL), tumor (mL), tumor burden (%) |
 | 8 | Klik **Download mask** | File `.nii.gz` terunduh; bisa dibuka di ITK-SNAP bersama `im4.nii.gz` |
-| 9 | Catat durasi | Waktu dari upload sampai `done` (cold start + inference) — bahan laporan. Bandingkan dengan `docs/notes/cpu-benchmark.md` |
+| 9 | **Cloud Run → atlas-api → Logs** → buka entri request `POST /api/jobs` → lihat `httpRequest.remoteIp` | Bandingkan dengan IP publik kamu (mis. `curl.exe ifconfig.me`). Kemungkinan besar yang tercatat adalah IP proxy Firebase/Google, dan entri terakhir `X-Forwarded-For` yang dipakai rate limiter juga IP proxy → rate limit efektif global. Ini **keterbatasan yang diketahui** untuk demo (lihat 00-konsep); kuota harian tetap membatasi biaya. (cek: request log Cloud Run tidak menampilkan header `X-Forwarded-For` mentah; untuk melihatnya perlu log sementara di app) |
+| 10 | Catat durasi | Waktu dari upload sampai `done` (cold start + inference) — bahan laporan. Bandingkan dengan `docs/notes/cpu-benchmark.md` |
 
 Query **Logs Explorer** (☰ → Logging → Logs Explorer) yang berguna:
 
@@ -104,8 +107,10 @@ textPayload:"job_id="
 
 ### Tes negatif singkat
 
+Jalankan di Cloud Shell (bash; set `WORKER_URL` seperti 07.2) atau pakai `curl.exe` di Windows.
+
 - Upload file `.txt` → pesan "Format file tidak didukung" (ditolak di browser atau API 400; tidak ada object di bucket).
-- `curl -s -o /dev/null -w '%{http_code}\n' <WORKER_URL>/healthz` → **403** (worker tetap privat).
+- `curl -s -o /dev/null -w '%{http_code}\n' -X POST $WORKER_URL/pubsub/push` → **403** (worker tetap privat).
 - `curl -s -o /dev/null -w '%{http_code}\n' -X POST https://atlas-liver-cloud.web.app/api/jobs -H 'Content-Type: application/json' -d '{"filename":"a.nii.gz","size_bytes":999999999}'`
   → **413** (lebih dari 200 MB).
 
@@ -114,9 +119,9 @@ textPayload:"job_id="
 | Gejala | Kemungkinan penyebab |
 |---|---|
 | `POST /api/jobs` 500 | Lihat log `atlas-api`. `signBlob` denied → 2.4 (TokenCreator pada dirinya sendiri) / API `iamcredentials` belum enable |
-| PUT ke storage gagal, error CORS di Console browser | `infra/cors.json` belum diterapkan (5.3) atau origin beda (mis. custom domain) |
+| PUT ke storage gagal, error CORS di Console browser | `infra/cors.json` belum diterapkan (5.4) atau origin beda (mis. custom domain) |
 | PUT 403 `SignatureDoesNotMatch` | Header `Content-Type` / `x-goog-content-length-range` yang dikirim beda dengan yang ditandatangani |
-| Status tertahan `queued`, worker tidak ada log | Notification bucket (5.4) belum ada, atau subscription (7.6) salah endpoint |
+| Status tertahan `queued`, worker tidak ada log | Notification bucket (5.5) belum ada, atau subscription (7.6) salah endpoint |
 | Log worker: `POST /pubsub/push` **401** | `PUSH_AUTH_AUDIENCE` worker ≠ *Audience* subscription, atau `PUSH_AUTH_EMAILS` salah |
 | Log worker: **403** dari Cloud Run (request tidak sampai ke app) | `atlas-pubsub-invoker` belum Cloud Run Invoker pada worker (7.4) |
 | Status `failed` "Gagal diproses setelah beberapa kali percobaan" | Pesan masuk DLQ; cari error di log worker |

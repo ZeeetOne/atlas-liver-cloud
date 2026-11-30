@@ -79,8 +79,8 @@ gcloud firestore indexes composite list
 - **Console:** **Firestore** → database `(default)` → **Time-to-live (TTL)** (menu kiri) → **Create policy**.
 - **Isian:** *Collection group*: `jobs` · *Timestamp field*: `expire_at`.
 - **Kenapa?** API mengisi `expire_at = created_at + 7 hari`. Firestore menghapus dokumen yang `expire_at`-nya lewat
-  secara otomatis dan gratis (tanpa cron). Ini selaras dengan lifecycle bucket 7 hari: data MRI dan metadata job
-  hilang bersamaan → prinsip *data minimization* untuk data medis. Penghapusan TTL tidak instan (umumnya < 24 jam
+  secara otomatis dan gratis (tanpa cron). Ini selaras dengan lifecycle bucket 7 hari (05.3, dengan versioning & soft delete
+  dimatikan di 05.2): data MRI dan metadata job hilang dalam waktu yang kira-kira sama → prinsip *data minimization* untuk data medis. Penghapusan TTL tidak instan (umumnya < 24 jam
   setelah kedaluwarsa).
 - **Cek:** status policy berubah dari *Creating* menjadi *Serving* (bisa sampai beberapa puluh menit).
 

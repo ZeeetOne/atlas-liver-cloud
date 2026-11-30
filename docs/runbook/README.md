@@ -52,4 +52,4 @@ Ada beberapa resource dari eksperimen sebelumnya yang **tidak dipakai** oleh kod
 | Firestore database `atlas-db` (europe-west9) | ada | Kode memakai database **`(default)`** → kita buat `(default)` di file 03. `atlas-db` boleh dihapus (lihat 11). |
 | Artifact Registry `atlas-repo` (europe-west9, kosong) | ada | `cloudbuild.yaml` memakai repo **`atlas`** → dibuat di file 06. `atlas-repo` boleh dihapus. |
 | Service account `atlas-run-sa` (punya `roles/datastore.user`) | ada | Tidak dipakai; kita pakai SA terpisah per service (file 02). Boleh dihapus. |
-| Bucket `atlas-liver-kautsar` | ada | Sudah uniform access, public access prevention, lifecycle 7 hari, **versioning ON**. |
+| Bucket `atlas-liver-kautsar` | ada | Sudah uniform access, public access prevention, lifecycle 7 hari. **Versioning ON + soft delete 7 hari** → dimatikan di 05.2 supaya data user benar-benar terhapus ±7 hari. |

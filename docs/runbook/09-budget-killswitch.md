@@ -48,7 +48,7 @@ gcloud billing budgets create --billing-account=XXXXXX-XXXXXX-XXXXXX \
   --filter-projects=projects/$PROJECT_ID \
   --threshold-rule=percent=0.5 --threshold-rule=percent=0.9 --threshold-rule=percent=1.0 \
   --notifications-rule-pubsub-topic=projects/$PROJECT_ID/topics/atlas-budget
-# credit types: tambahkan --credit-types-treatment=EXCLUDE_ALL_CREDITS bila memakai kredit (cek)
+# credit types: tambahkan --credit-types-treatment=exclude-all-credits bila memakai kredit
 gcloud billing budgets list --billing-account=XXXXXX-XXXXXX-XXXXXX
 ```
 </details>

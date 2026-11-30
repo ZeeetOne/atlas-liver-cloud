@@ -12,7 +12,7 @@ Sebagian binding baru bisa dibuat setelah resource-nya ada, jadi dikerjakan di f
 | Principal | Role | Pada resource | Dikerjakan di |
 |---|---|---|---|
 | `atlas-api-sa` | Cloud Datastore User (`roles/datastore.user`) | project | 02 |
-| `atlas-api-sa` | Storage Object User (`roles/storage.objectUser`) | bucket `atlas-liver-kautsar` | 02 |
+| `atlas-api-sa` | Storage Object User (`roles/storage.objectUser`) + IAM condition prefix `uploads/`, `results/` | bucket `atlas-liver-kautsar` | 02 |
 | `atlas-api-sa` | Service Account Token Creator | SA `atlas-api-sa` (**dirinya sendiri**) | 02 |
 | `atlas-worker-sa` | Cloud Datastore User | project | 02 |
 | `atlas-worker-sa` | Storage Object Admin (`roles/storage.objectAdmin`) | bucket | 02 |
@@ -90,30 +90,50 @@ done
 ```
 </details>
 
-## Langkah 2.3 — Role pada bucket
+## Langkah 2.3 — Role pada bucket (API dibatasi ke `uploads/` & `results/`)
 
 - **Console:** ☰ → **Cloud Storage** → **Buckets** → `atlas-liver-kautsar` → tab **Permissions** → **Grant access**.
 - **Isian:**
-  1. Principal `atlas-api-sa@…` → Role **Storage Object User** (`roles/storage.objectUser`).
-  2. Principal `atlas-worker-sa@…` → Role **Storage Object Admin** (`roles/storage.objectAdmin`).
+  1. Principal `atlas-api-sa@…` → Role **Storage Object User** (`roles/storage.objectUser`) → klik
+     **+ Add IAM condition** (cek: tombol muncul di bawah pilihan role) →
+     - *Title*: `api-uploads-results-only`
+     - *Description*: `API publik hanya boleh menyentuh uploads/ dan results/`
+     - Tab **Condition editor** (bukan *Condition builder*) → tempel ekspresi CEL ini:
+
+       ```
+       resource.name.startsWith("projects/_/buckets/atlas-liver-kautsar/objects/uploads/") ||
+       resource.name.startsWith("projects/_/buckets/atlas-liver-kautsar/objects/results/")
+       ```
+     - **Save** (kondisi) → **Save** (binding).
+  2. Principal `atlas-worker-sa@…` → Role **Storage Object Admin** (`roles/storage.objectAdmin`), tanpa kondisi.
 - **Kenapa?**
-  - API perlu membuat signed URL PUT/GET (izin create + get), mengecek ukuran object (get), dan **menghapus** upload
-    yang ukurannya tidak cocok (`routes_jobs.py` memanggil `delete`). `objectCreator + objectViewer` tidak punya izin
-    delete, jadi kita pakai **Object User** (create/get/list/update/delete object, tanpa hak mengubah IAM bucket).
-  - Worker membaca `models/best.pt` & `uploads/`, menulis `results/` → Object Admin pada bucket.
+  - API perlu membuat signed URL PUT ke `uploads/` dan GET ke `uploads/` & `results/`, membaca metadata object
+    (`exists`/`get_blob` = `storage.objects.get`, bukan *list* bucket), dan **menghapus** upload yang ukurannya
+    tidak cocok (`routes_jobs.py` memanggil `delete`). `objectCreator + objectViewer` tidak punya izin delete, jadi
+    kita pakai **Object User** (create/get/update/delete object, tanpa hak mengubah IAM bucket).
+  - **Tapi** Object User di seluruh bucket berarti service yang menghadap internet bisa menimpa/menghapus
+    `models/best.pt`. **IAM condition** mempersempitnya: izin hanya berlaku jika nama object diawali `uploads/` atau
+    `results/`. Format `resource.name` untuk object GCS adalah `projects/_/buckets/<bucket>/objects/<nama object>`.
+    IAM condition di bucket mensyaratkan **uniform bucket-level access** (sudah ON, lihat 5.1).
+  - Signed URL tidak membawa izin sendiri: GCS mengotorisasi request signed URL **sebagai SA penanda tangan pada
+    saat request**. Jadi kondisi ini juga membatasi apa yang bisa dilakukan lewat signed URL (URL untuk `models/…`
+    akan ditolak 403). Izin menandatangani (`signBlob`) terpisah — diatur di 2.4.
+  - API tidak memakai operasi *list* (kondisi berbasis nama object memang tidak cocok untuk list, yang dievaluasi
+    di level bucket).
+  - Worker membaca `models/best.pt` & `uploads/`, menulis `results/` → Object Admin pada bucket. Worker privat
+    (hanya dipanggil Pub/Sub), jadi risikonya jauh lebih kecil; tetap bisa dipersempit dengan kondisi serupa sebagai
+    perbaikan lanjutan.
   - Diberikan **di bucket**, bukan project, sehingga SA ini tidak bisa menyentuh bucket lain (mis. bucket staging
     Cloud Build).
-- **Cek:** tab Permissions bucket → filter nama SA → role sesuai.
+- **Cek:** tab Permissions bucket → filter nama SA → `atlas-api-sa` punya Storage Object User **dengan ikon/label
+  kondisi** `api-uploads-results-only`; `atlas-worker-sa` punya Storage Object Admin. Bukti fungsional di file 10:
+  upload & download berjalan normal.
 
 <details><summary>gcloud setara</summary>
 
 ```bash
-gcloud storage buckets add-iam-policy-binding gs://$BUCKET \
-  --member="serviceAccount:atlas-api-sa@${PROJECT_ID}.iam.gserviceaccount.com" \
-  --role=roles/storage.objectUser
-gcloud storage buckets add-iam-policy-binding gs://$BUCKET \
-  --member="serviceAccount:atlas-worker-sa@${PROJECT_ID}.iam.gserviceaccount.com" \
-  --role=roles/storage.objectAdmin
+gcloud storage buckets add-iam-policy-binding gs://$BUCKET   --member="serviceAccount:atlas-api-sa@${PROJECT_ID}.iam.gserviceaccount.com"   --role=roles/storage.objectUser   --condition='title=api-uploads-results-only,expression=resource.name.startsWith("projects/_/buckets/atlas-liver-kautsar/objects/uploads/") || resource.name.startsWith("projects/_/buckets/atlas-liver-kautsar/objects/results/")'
+gcloud storage buckets add-iam-policy-binding gs://$BUCKET   --member="serviceAccount:atlas-worker-sa@${PROJECT_ID}.iam.gserviceaccount.com"   --role=roles/storage.objectAdmin
 gcloud storage buckets get-iam-policy gs://$BUCKET
 ```
 </details>
@@ -212,7 +232,7 @@ done
 
 ## Selesai bagian 02
 
-Checklist: 4 SA ada · Firestore user untuk api/worker/killswitch · bucket: api = Object User, worker = Object Admin ·
+Checklist: 4 SA ada · Firestore user untuk api/worker/killswitch · bucket: api = Object User (kondisi `uploads/`+`results/`), worker = Object Admin ·
 TokenCreator api→dirinya · TokenCreator Pub/Sub agent→invoker · Cloud Build: run.admin, artifactregistry.writer,
 serviceAccountUser pada api & worker SA.
 
