@@ -13,10 +13,18 @@ router = APIRouter(prefix="/internal")
 
 RUNNING_TIMEOUT = timedelta(minutes=20)
 AWAITING_UPLOAD_TIMEOUT = timedelta(minutes=30)
+QUEUED_TIMEOUT = timedelta(hours=2)
 
 DLQ_ERROR = "Gagal diproses setelah beberapa kali percobaan"
 RUNNING_ERROR = "Proses melebihi batas waktu"
 AWAITING_ERROR = "Upload tidak diselesaikan"
+QUEUED_ERROR = "Antrean melebihi batas waktu"
+
+_SWEEP_ERRORS = {
+    JobStatus.running: RUNNING_ERROR,
+    JobStatus.awaiting_upload: AWAITING_ERROR,
+    JobStatus.queued: QUEUED_ERROR,
+}
 
 
 def require_push_auth(request: Request, authorization: str | None = Header(None)) -> None:
@@ -49,8 +57,10 @@ async def dlq(request: Request) -> Response:
 def sweep(request: Request) -> dict:
     st = request.app.state
     now = st.now()
-    stale = st.jobs.find_stale(RUNNING_TIMEOUT, AWAITING_UPLOAD_TIMEOUT, now)
+    stale = st.jobs.find_stale(
+        RUNNING_TIMEOUT, AWAITING_UPLOAD_TIMEOUT, now, queued_older_than=QUEUED_TIMEOUT
+    )
     for job in stale:
-        error = RUNNING_ERROR if job.status == JobStatus.running else AWAITING_ERROR
+        error = _SWEEP_ERRORS[job.status]
         st.jobs.update(job.id, status=JobStatus.failed, error=error, finished_at=now)
     return {"expired": len(stale)}
