@@ -25,6 +25,18 @@
 - Jangan commit `*.pt`, `*.nii*`, kredensial, `CLAUDE.md`. Commit tiap task tanpa atribusi AI. Claude **tidak** menjalankan perintah yang mengubah resource GCP — itu bagian user via runbook.
 - Teks UI dalam bahasa Indonesia; disclaimer "Bukan untuk diagnosis klinis" selalu terlihat.
 
+## Workflow GitHub (keputusan user)
+
+- Repo private `ZeeetOne/atlas-liver-cloud`. Satu **issue** per task (judul `Task N: <nama>`, isi = ringkasan + link ke bagian plan).
+- Tiap task dikerjakan di branch `task/NN-<slug>` dari `main` terbaru, lalu buka **PR** dengan body `Closes #<issue>`,
+  ringkasan perubahan, dan output test.
+- Subagent reviewer menulis review di PR (`gh pr review --comment`; approve tidak bisa untuk PR sendiri).
+  Temuan diperbaiki di branch yang sama sebelum merge.
+- Merge oleh Claude secara otomatis (`gh pr merge --squash --delete-branch`) setelah review lolos **dan** CI hijau.
+- Task 1 menambahkan GitHub Actions `.github/workflows/ci.yml` (job `backend`: `uv sync --all-extras` + `pytest`;
+  test yang butuh model/ref repo otomatis skip). Task 10 menambahkan job `frontend` (`npm ci`, `npm test`, `npm run build`).
+- Commit/PR tanpa atribusi AI.
+
 ## Review Focus
 
 1. **Volume seluruhnya nol / tidak ada voxel non-zero** → job `failed` dengan pesan "Volume kosong", bukan crash `argwhere.min()` (test di Task 3).
@@ -42,6 +54,7 @@
 **Files:**
 - Create: `backend/pyproject.toml`, `backend/.python-version` (`3.12`), `backend/src/atlas_seg/__init__.py`, `backend/src/atlas_seg/model.py`, `backend/src/atlas_seg/checkpoint.py`, `backend/src/atlas_seg/errors.py`, `backend/tests/conftest.py`, `backend/tests/test_model.py`, `backend/.env.example`
 - Modify: `.gitignore` (tambah `backend/.venv/`, `models/`, `.env`, `node_modules/`, `dist/`)
+- Create: `.github/workflows/ci.yml` (job `backend`, trigger `pull_request` + `push` ke `main`)
 
 **Interfaces:**
 - Produces:
@@ -237,6 +250,7 @@
 
 **Files:**
 - Create: `frontend/` (Vite React TS), `frontend/src/api.ts`, `frontend/src/history.ts`, `frontend/src/pages/UploadPage.tsx`, `frontend/src/pages/JobPage.tsx`, `frontend/src/components/{Disclaimer,PausedBanner}.tsx`, `frontend/src/api.test.ts`, `frontend/src/history.test.ts`, `frontend/.env.example` (`VITE_API_BASE_URL=`)
+- Modify: `.github/workflows/ci.yml` (tambah job `frontend`)
 
 **Interfaces:**
 - Consumes: kontrak HTTP Task 5.
