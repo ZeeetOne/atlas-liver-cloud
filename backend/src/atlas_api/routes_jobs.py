@@ -1,0 +1,131 @@
+"""Public job endpoints, all under /api."""
+
+import uuid
+from datetime import timedelta
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from atlas_cloud.jobs import Job, JobStatus
+from atlas_cloud.paths import normalize_ext, upload_path
+
+router = APIRouter(prefix="/api")
+
+PUT_EXPIRES = timedelta(minutes=15)
+GET_EXPIRES = timedelta(hours=1)
+UPLOAD_CONTENT_TYPE = "application/octet-stream"
+
+
+class CreateJobRequest(BaseModel):
+    filename: str = Field(min_length=1, max_length=255)
+    size_bytes: int = Field(gt=0)
+
+
+def _client_ip(request: Request) -> str:
+    # Cloud Run appends the real client IP last; earlier entries are client-controlled.
+    xff = request.headers.get("x-forwarded-for")
+    if xff:
+        last = xff.split(",")[-1].strip()
+        if last:
+            return last
+    return request.client.host if request.client else "unknown"
+
+
+@router.get("/healthz")
+def healthz() -> dict:
+    return {"ok": True}
+
+
+@router.get("/status")
+def status(request: Request) -> dict:
+    return {"paused": request.app.state.jobs.is_paused()}
+
+
+@router.post("/jobs", status_code=201)
+def create_job(body: CreateJobRequest, request: Request) -> dict:
+    st = request.app.state
+    settings, jobs, blobs = st.settings, st.jobs, st.blobs
+
+    if jobs.is_paused():
+        raise HTTPException(503, detail="service_paused")
+    ext = normalize_ext(body.filename)
+    if ext is None:
+        raise HTTPException(400, detail="invalid_extension")
+    if body.size_bytes > settings.max_upload_bytes:
+        raise HTTPException(413, detail="file_too_large")
+    if not st.limiter.allow(_client_ip(request)):
+        raise HTTPException(429, detail="rate_limited")
+    if jobs.count_active() >= settings.max_active_jobs:
+        raise HTTPException(503, detail="busy")
+    now = st.now()
+    if not jobs.reserve_daily_slot(now.strftime("%Y-%m-%d"), settings.daily_job_quota):
+        raise HTTPException(429, detail="daily_quota_reached")
+
+    job_id = uuid.uuid4().hex
+    put_headers = {"x-goog-content-length-range": f"0,{settings.max_upload_bytes}"}
+    input_path = upload_path(job_id, ext)
+    jobs.create(
+        Job(
+            id=job_id,
+            status=JobStatus.awaiting_upload,
+            filename=body.filename,
+            size_bytes=body.size_bytes,
+            input_path=input_path,
+            created_at=now,
+            expire_at=now + timedelta(days=settings.job_ttl_days),
+        )
+    )
+    return {
+        "job_id": job_id,
+        "upload_url": blobs.signed_put_url(
+            input_path, UPLOAD_CONTENT_TYPE, PUT_EXPIRES, headers=put_headers
+        ),
+        "upload_method": "PUT",
+        "upload_headers": {"Content-Type": UPLOAD_CONTENT_TYPE, **put_headers},
+        "expires_in": int(PUT_EXPIRES.total_seconds()),
+    }
+
+
+@router.post("/jobs/{job_id}/uploaded")
+def job_uploaded(job_id: str, request: Request) -> dict:
+    st = request.app.state
+    job = st.jobs.get(job_id)
+    if job is None:
+        raise HTTPException(404, detail="not_found")
+    size = st.blobs.size(job.input_path)
+    if size is None:
+        raise HTTPException(409, detail="upload_missing")
+    if size > st.settings.max_upload_bytes or size != job.size_bytes:
+        st.blobs.delete(job.input_path)
+        st.jobs.update(job_id, status=JobStatus.failed, error="Ukuran file tidak sesuai")
+        if size > st.settings.max_upload_bytes:
+            raise HTTPException(413, detail="file_too_large")
+        raise HTTPException(400, detail="size_mismatch")
+    if job.status == JobStatus.awaiting_upload:
+        st.jobs.mark_queued(job_id)
+    current = st.jobs.get(job_id)
+    return {"status": current.status.value if current else JobStatus.queued.value}
+
+
+@router.get("/jobs/{job_id}")
+def get_job(job_id: str, request: Request) -> dict:
+    st = request.app.state
+    job = st.jobs.get(job_id)
+    if job is None:
+        raise HTTPException(404, detail="not_found")
+    body = {
+        "job_id": job.id,
+        "status": job.status.value,
+        "stage": job.stage,
+        "progress": job.progress,
+        "filename": job.filename,
+        "summary": job.summary,
+        "error": job.error,
+        "created_at": job.created_at.isoformat(),
+        "finished_at": job.finished_at.isoformat() if job.finished_at else None,
+    }
+    if job.status == JobStatus.done:
+        body["input_url"] = st.blobs.signed_get_url(job.input_path, GET_EXPIRES)
+        if job.mask_path:
+            body["mask_url"] = st.blobs.signed_get_url(job.mask_path, GET_EXPIRES)
+    return body

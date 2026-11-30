@@ -7,8 +7,15 @@ from typing import Protocol
 
 
 class BlobStore(Protocol):
-    def signed_put_url(self, path: str, content_type: str, expires: timedelta) -> str: ...
+    def signed_put_url(
+        self,
+        path: str,
+        content_type: str,
+        expires: timedelta,
+        headers: dict[str, str] | None = None,
+    ) -> str: ...
     def signed_get_url(self, path: str, expires: timedelta) -> str: ...
+    def delete(self, path: str) -> None: ...
     def exists(self, path: str) -> bool: ...
     def size(self, path: str) -> int | None: ...
     def download(self, path: str, dest: Path) -> None: ...
@@ -22,11 +29,20 @@ class LocalBlobStore:
     def _p(self, path: str) -> Path:
         return self.root / path
 
-    def signed_put_url(self, path: str, content_type: str, expires: timedelta) -> str:
+    def signed_put_url(
+        self,
+        path: str,
+        content_type: str,
+        expires: timedelta,
+        headers: dict[str, str] | None = None,
+    ) -> str:
         return f"{self._p(path).resolve().as_uri()}?method=PUT"
 
     def signed_get_url(self, path: str, expires: timedelta) -> str:
         return f"{self._p(path).resolve().as_uri()}?method=GET"
+
+    def delete(self, path: str) -> None:
+        self._p(path).unlink(missing_ok=True)
 
     def exists(self, path: str) -> bool:
         return self._p(path).is_file()
@@ -50,6 +66,8 @@ class GcsBlobStore:
     """Signs V4 URLs through IAM signBlob (no key file) using the ADC access token."""
 
     def __init__(self, project: str, bucket: str, signing_sa_email: str) -> None:
+        if not signing_sa_email:
+            raise ValueError("SIGNING_SA_EMAIL must be set to sign GCS URLs")
         import google.auth
         from google.cloud import storage
 
@@ -68,12 +86,19 @@ class GcsBlobStore:
             creds.refresh(Request())
         return creds.token
 
-    def signed_put_url(self, path: str, content_type: str, expires: timedelta) -> str:
+    def signed_put_url(
+        self,
+        path: str,
+        content_type: str,
+        expires: timedelta,
+        headers: dict[str, str] | None = None,
+    ) -> str:
         return self._bucket.blob(path).generate_signed_url(
             version="v4",
             expiration=expires,
             method="PUT",
             content_type=content_type,
+            headers=headers,
             service_account_email=self._sa,
             access_token=self._token(),
         )
@@ -86,6 +111,14 @@ class GcsBlobStore:
             service_account_email=self._sa,
             access_token=self._token(),
         )
+
+    def delete(self, path: str) -> None:
+        from google.api_core.exceptions import NotFound
+
+        try:
+            self._bucket.blob(path).delete()
+        except NotFound:
+            pass
 
     def exists(self, path: str) -> bool:
         return self._bucket.blob(path).exists()
