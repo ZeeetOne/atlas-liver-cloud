@@ -1,0 +1,104 @@
+# Cloud Build pipeline: test -> build -> push -> deploy (api + worker).
+#
+# Dijalankan MANUAL oleh user dari root repo:
+#   gcloud builds submit --config cloudbuild.yaml .
+# Override substitution bila perlu, mis.:
+#   gcloud builds submit --config cloudbuild.yaml \
+#     --substitutions=_ALLOWED_ORIGINS="https://app.example.com,https://other.example.com" .
+#
+# Catatan:
+# - SHORT_SHA hanya terisi pada build dari trigger; untuk `gcloud builds submit` manual
+#   dari repo git, tambahkan --substitutions=SHORT_SHA=$(git rev-parse --short HEAD).
+# - PUSH_AUTH_AUDIENCE (URL worker) tidak diketahui sebelum deploy pertama; set manual
+#   lewat runbook. Deploy memakai --update-env-vars sehingga nilai itu tetap ada saat redeploy.
+substitutions:
+  _REGION: europe-west9
+  _REPO: atlas
+  _BUCKET: atlas-liver-kautsar
+  _ALLOWED_ORIGINS: ""
+  _API_SA: atlas-api-sa
+  _WORKER_SA: atlas-worker-sa
+  _PUSH_SA: atlas-pubsub-invoker
+
+steps:
+  - id: pytest
+    name: ghcr.io/astral-sh/uv:0.9-python3.12-bookworm-slim
+    dir: backend
+    entrypoint: sh
+    args:
+      - -c
+      - uv sync --frozen --all-extras && uv run pytest -q -k "not regression"
+
+  - id: build-api
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -f
+      - backend/Dockerfile.api
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/atlas-api:$SHORT_SHA
+      - backend
+    waitFor: [pytest]
+
+  - id: build-worker
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -f
+      - backend/Dockerfile.worker
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/atlas-worker:$SHORT_SHA
+      - backend
+    waitFor: [pytest]
+
+  - id: push-api
+    name: gcr.io/cloud-builders/docker
+    args: [push, "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/atlas-api:$SHORT_SHA"]
+    waitFor: [build-api]
+
+  - id: push-worker
+    name: gcr.io/cloud-builders/docker
+    args: [push, "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/atlas-worker:$SHORT_SHA"]
+    waitFor: [build-worker]
+
+  - id: deploy-api
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - atlas-api
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/atlas-api:$SHORT_SHA
+      - --region=${_REGION}
+      - --service-account=${_API_SA}@$PROJECT_ID.iam.gserviceaccount.com
+      - --allow-unauthenticated
+      - --cpu=1
+      - --memory=512Mi
+      - --max-instances=3
+      - "--update-env-vars=^##^GCP_PROJECT=$PROJECT_ID##GCS_BUCKET=${_BUCKET}##SIGNING_SA_EMAIL=${_API_SA}@$PROJECT_ID.iam.gserviceaccount.com##PUSH_AUTH_EMAILS=${_PUSH_SA}@$PROJECT_ID.iam.gserviceaccount.com##ALLOWED_ORIGINS=${_ALLOWED_ORIGINS}"
+    waitFor: [push-api]
+
+  - id: deploy-worker
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - atlas-worker
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/atlas-worker:$SHORT_SHA
+      - --region=${_REGION}
+      - --service-account=${_WORKER_SA}@$PROJECT_ID.iam.gserviceaccount.com
+      - --no-allow-unauthenticated
+      - --cpu=4
+      - --memory=16Gi
+      - --concurrency=1
+      - --max-instances=2
+      - --min-instances=0
+      - --timeout=900
+      - "--update-env-vars=^##^GCP_PROJECT=$PROJECT_ID##GCS_BUCKET=${_BUCKET}##MODEL_GCS_URI=gs://${_BUCKET}/models/best.pt##PUSH_AUTH_EMAILS=${_PUSH_SA}@$PROJECT_ID.iam.gserviceaccount.com"
+    waitFor: [push-worker]
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 1800s
