@@ -14,10 +14,21 @@ from atlas_seg.errors import InvalidInputError
 # Spacing target (z, y, x) dalam mm, dari nnUNetPlans 3d_fullres.
 TARGET_SPACING = np.array([3.0, 1.0416667, 1.0416667])
 
+# Batas ukuran volume (jumlah voxel) agar worker tidak kehabisan memori/waktu.
+MAX_INPUT_VOXELS = 64_000_000
+MAX_RESAMPLED_VOXELS = 20_000_000
+TOO_LARGE_MESSAGE = "Volume terlalu besar untuk diproses."
+
 
 def read_nifti(path: Path) -> tuple[sitk.Image, np.ndarray, np.ndarray]:
     """Baca NIfTI 3D; kembalikan (image, array float32 (z,y,x), spacing (z,y,x))."""
     try:
+        reader = sitk.ImageFileReader()
+        reader.SetFileName(str(path))
+        reader.ReadImageInformation()
+        n_voxels = int(np.prod([int(n) for n in reader.GetSize()], dtype=np.float64))
+        if n_voxels > MAX_INPUT_VOXELS:
+            raise InvalidInputError(TOO_LARGE_MESSAGE)
         image = sitk.ReadImage(str(path))
     except RuntimeError as exc:
         raise InvalidInputError("File tidak dapat dibaca sebagai NIfTI.") from exc
@@ -46,6 +57,8 @@ def nonzero_bbox(arr: np.ndarray) -> tuple[slice, slice, slice]:
 def resample_image(arr: np.ndarray, old_spacing: np.ndarray, new_spacing: np.ndarray) -> np.ndarray:
     """Resample citra intensitas (cubic spline) ke spacing baru; hasil float32."""
     new_shape = np.round(np.array(arr.shape) * old_spacing / new_spacing).astype(int)
+    if float(np.prod(new_shape, dtype=np.float64)) > MAX_RESAMPLED_VOXELS:
+        raise InvalidInputError(TOO_LARGE_MESSAGE)
     factors = new_shape / np.array(arr.shape)
     out = zoom(arr.astype(np.float32), factors, order=3, mode="nearest")
     return out.astype(np.float32)
