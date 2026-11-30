@@ -1,0 +1,17 @@
+from datetime import timedelta
+
+from atlas_cloud.storage import LocalBlobStore
+
+
+def test_local_blob_roundtrip(tmp_path):
+    store = LocalBlobStore(tmp_path / "root")
+    src = tmp_path / "a.bin"
+    src.write_bytes(b"abc")
+    assert not store.exists("x/y.bin") and store.size("x/y.bin") is None
+    store.upload(src, "x/y.bin", "application/octet-stream")
+    assert store.exists("x/y.bin") and store.size("x/y.bin") == 3
+    dest = tmp_path / "out" / "b.bin"
+    store.download("x/y.bin", dest)
+    assert dest.read_bytes() == b"abc"
+    assert store.signed_put_url("x/y.bin", "text/plain", timedelta(minutes=5)).startswith("file://")
+    assert "GET" in store.signed_get_url("x/y.bin", timedelta(minutes=5))
