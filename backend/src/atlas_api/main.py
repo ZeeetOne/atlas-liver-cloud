@@ -11,6 +11,7 @@ from atlas_api.routes_internal import router as internal_router
 from atlas_api.routes_jobs import router as jobs_router
 from atlas_cloud.deps import build_stores
 from atlas_cloud.jobs import JobStore
+from atlas_cloud.logging_setup import configure_logging
 from atlas_cloud.settings import Settings, get_settings
 from atlas_cloud.storage import BlobStore
 
@@ -27,7 +28,10 @@ def create_app(
     now: Callable[[], datetime] = _utcnow,
     limiter: RateLimiter | None = None,
 ) -> FastAPI:
+    configure_logging()
     settings = settings or get_settings()
+    if not settings.use_fakes and not settings.signing_sa_email:
+        raise RuntimeError("SIGNING_SA_EMAIL must be set (or USE_FAKES=true) to start the API")
     if jobs is None or blobs is None:
         built_jobs, built_blobs = build_stores(settings)
         jobs, blobs = jobs or built_jobs, blobs or built_blobs

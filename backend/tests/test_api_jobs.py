@@ -15,7 +15,11 @@ NOW = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
 
 def make(tmp_path, **overrides):
     settings = Settings(
-        gcp_project="p", gcs_bucket="b", allowed_origins=["http://ui.test"], **overrides
+        signing_sa_email="sa@x",
+        gcp_project="p",
+        gcs_bucket="b",
+        allowed_origins=["http://ui.test"],
+        **overrides,
     )
     jobs = InMemoryJobStore()
     blobs = LocalBlobStore(tmp_path)
@@ -123,7 +127,7 @@ def test_daily_quota_and_rejections_do_not_consume(tmp_path):
 
 
 def test_daily_quota_uses_clock_day(tmp_path):
-    settings = Settings(gcp_project="p", gcs_bucket="b", daily_job_quota=1)
+    settings = Settings(signing_sa_email="sa@x", gcp_project="p", gcs_bucket="b", daily_job_quota=1)
     jobs = InMemoryJobStore()
     clock = [NOW]
     client = TestClient(create_app(settings, jobs, LocalBlobStore(tmp_path), now=lambda: clock[0]))
@@ -247,7 +251,9 @@ def test_signer_header_mutation_does_not_leak_into_upload_headers(tmp_path):
             headers["Host"] = "storage.googleapis.com"
             return super().signed_put_url(path, content_type, expires, headers=headers)
 
-    settings = Settings(gcp_project="p", gcs_bucket="b", allowed_origins=["http://ui.test"])
+    settings = Settings(
+        signing_sa_email="sa@x", gcp_project="p", gcs_bucket="b", allowed_origins=["http://ui.test"]
+    )
     app = create_app(settings, InMemoryJobStore(), MutatingBlobs(tmp_path), now=lambda: NOW)
     body = create(TestClient(app)).json()
     assert "Host" not in body["upload_headers"]

@@ -14,7 +14,7 @@ NOW = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
 
 
 def make(tmp_path, authed=True):
-    settings = Settings(gcp_project="p", gcs_bucket="b")
+    settings = Settings(signing_sa_email="sa@x", gcp_project="p", gcs_bucket="b")
     jobs = InMemoryJobStore()
     app = create_app(settings, jobs, LocalBlobStore(tmp_path), now=lambda: NOW)
     if authed:
@@ -115,3 +115,10 @@ def test_sweep_expires_stale_jobs(tmp_path):
     assert jobs.get("dn").status == JobStatus.done
     assert jobs.count_active() == 1
     assert client.post("/internal/sweep").json() == {"expired": 0}
+
+
+def test_api_factory_requires_signer(tmp_path):
+    import pytest
+
+    with pytest.raises(RuntimeError, match="SIGNING_SA_EMAIL"):
+        create_app(Settings(gcp_project="p", gcs_bucket="b"), None, LocalBlobStore(tmp_path))
