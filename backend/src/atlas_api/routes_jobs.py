@@ -17,14 +17,17 @@ UPLOAD_CONTENT_TYPE = "application/octet-stream"
 
 
 class CreateJobRequest(BaseModel):
-    filename: str = Field(min_length=1)
+    filename: str = Field(min_length=1, max_length=255)
     size_bytes: int = Field(gt=0)
 
 
 def _client_ip(request: Request) -> str:
+    # Cloud Run appends the real client IP last; earlier entries are client-controlled.
     xff = request.headers.get("x-forwarded-for")
     if xff:
-        return xff.split(",")[0].strip()
+        last = xff.split(",")[-1].strip()
+        if last:
+            return last
     return request.client.host if request.client else "unknown"
 
 
@@ -59,6 +62,7 @@ def create_job(body: CreateJobRequest, request: Request) -> dict:
         raise HTTPException(429, detail="daily_quota_reached")
 
     job_id = uuid.uuid4().hex
+    put_headers = {"x-goog-content-length-range": f"0,{settings.max_upload_bytes}"}
     input_path = upload_path(job_id, ext)
     jobs.create(
         Job(
@@ -73,9 +77,11 @@ def create_job(body: CreateJobRequest, request: Request) -> dict:
     )
     return {
         "job_id": job_id,
-        "upload_url": blobs.signed_put_url(input_path, UPLOAD_CONTENT_TYPE, PUT_EXPIRES),
+        "upload_url": blobs.signed_put_url(
+            input_path, UPLOAD_CONTENT_TYPE, PUT_EXPIRES, headers=put_headers
+        ),
         "upload_method": "PUT",
-        "upload_headers": {"Content-Type": UPLOAD_CONTENT_TYPE},
+        "upload_headers": {"Content-Type": UPLOAD_CONTENT_TYPE, **put_headers},
         "expires_in": int(PUT_EXPIRES.total_seconds()),
     }
 
@@ -89,8 +95,12 @@ def job_uploaded(job_id: str, request: Request) -> dict:
     size = st.blobs.size(job.input_path)
     if size is None:
         raise HTTPException(409, detail="upload_missing")
-    if size > st.settings.max_upload_bytes:
-        raise HTTPException(413, detail="file_too_large")
+    if size > st.settings.max_upload_bytes or size != job.size_bytes:
+        st.blobs.delete(job.input_path)
+        st.jobs.update(job_id, status=JobStatus.failed, error="Ukuran file tidak sesuai")
+        if size > st.settings.max_upload_bytes:
+            raise HTTPException(413, detail="file_too_large")
+        raise HTTPException(400, detail="size_mismatch")
     if job.status == JobStatus.awaiting_upload:
         st.jobs.mark_queued(job_id)
     current = st.jobs.get(job_id)

@@ -33,7 +33,7 @@ def test_create_job_success(tmp_path):
     assert r.status_code == 201
     body = r.json()
     assert body["upload_method"] == "PUT"
-    assert body["upload_headers"] == {"Content-Type": "application/octet-stream"}
+    assert body["upload_headers"]["Content-Type"] == "application/octet-stream"
     assert body["expires_in"] == 900
     assert body["upload_url"]
     job = jobs.get(body["job_id"])
@@ -78,14 +78,22 @@ def test_validation(tmp_path, body):
     assert client.post("/api/jobs", json=body).status_code == 422
 
 
-def test_rate_limited_per_ip_and_xff(tmp_path):
+def test_rate_limited_per_ip(tmp_path):
     client, _, _ = make(tmp_path, daily_job_quota=100, max_active_jobs=100)
     for _ in range(10):
-        assert create(client, headers={"X-Forwarded-For": "1.1.1.1, 9.9.9.9"}).status_code == 201
+        assert create(client, headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 201
     r = create(client, headers={"X-Forwarded-For": "1.1.1.1"})
     assert (r.status_code, r.json()) == (429, {"detail": "rate_limited"})
-    # a different client IP is unaffected
     assert create(client, headers={"X-Forwarded-For": "2.2.2.2"}).status_code == 201
+
+
+def test_spoofed_left_xff_entries_share_one_bucket(tmp_path):
+    client, _, _ = make(tmp_path, daily_job_quota=100, max_active_jobs=100)
+    codes = [
+        create(client, headers={"X-Forwarded-For": f"10.0.0.{i}, 1.2.3.4"}).status_code
+        for i in range(11)
+    ]
+    assert codes == [201] * 10 + [429]
 
 
 def test_rate_limiter_window_slides():
@@ -132,23 +140,59 @@ def test_uploaded_flow(tmp_path):
     assert (r.status_code, r.json()) == (409, {"detail": "upload_missing"})
     path = jobs.get(jid).input_path
     (tmp_path / path).parent.mkdir(parents=True)
-    (tmp_path / path).write_bytes(b"x" * 10)
+    (tmp_path / path).write_bytes(b"x" * 1000)
     r = client.post(f"/api/jobs/{jid}/uploaded")
     assert (r.status_code, r.json()) == (200, {"status": "queued"})
     assert jobs.get(jid).status == JobStatus.queued
     assert blobs.exists(path)
 
 
-def test_uploaded_too_large_and_unknown(tmp_path):
-    client, jobs, _ = make(tmp_path, max_upload_bytes=5)
-    jid = create(client, size=5).json()["job_id"]
+def _put(tmp_path, jobs, jid, n):
     path = jobs.get(jid).input_path
     (tmp_path / path).parent.mkdir(parents=True)
-    (tmp_path / path).write_bytes(b"x" * 6)
+    (tmp_path / path).write_bytes(b"x" * n)
+    return tmp_path / path
+
+
+def test_uploaded_oversize_deletes_and_fails(tmp_path):
+    client, jobs, _ = make(tmp_path, max_upload_bytes=5)
+    jid = create(client, size=5).json()["job_id"]
+    f = _put(tmp_path, jobs, jid, 6)
     r = client.post(f"/api/jobs/{jid}/uploaded")
     assert (r.status_code, r.json()) == (413, {"detail": "file_too_large"})
-    assert jobs.get(jid).status == JobStatus.awaiting_upload
+    assert not f.exists()
+    job = jobs.get(jid)
+    assert job.status == JobStatus.failed and job.error == "Ukuran file tidak sesuai"
+
+
+def test_uploaded_size_mismatch_deletes_and_fails(tmp_path):
+    client, jobs, _ = make(tmp_path)
+    jid = create(client, size=10).json()["job_id"]
+    f = _put(tmp_path, jobs, jid, 4)
+    r = client.post(f"/api/jobs/{jid}/uploaded")
+    assert (r.status_code, r.json()) == (400, {"detail": "size_mismatch"})
+    assert not f.exists()
+    job = jobs.get(jid)
+    assert job.status == JobStatus.failed and job.error == "Ukuran file tidak sesuai"
+
+
+def test_uploaded_unknown_job(tmp_path):
+    client, _, _ = make(tmp_path)
     assert client.post("/api/jobs/nope/uploaded").status_code == 404
+
+
+def test_put_url_requires_content_length_range(tmp_path):
+    client, _, _ = make(tmp_path, max_upload_bytes=123)
+    body = create(client, size=10).json()
+    assert body["upload_headers"] == {
+        "Content-Type": "application/octet-stream",
+        "x-goog-content-length-range": "0,123",
+    }
+
+
+def test_filename_too_long(tmp_path):
+    client, _, _ = make(tmp_path)
+    assert create(client, filename="a" * 256 + ".nii").status_code == 422
 
 
 def test_get_job_running_vs_done(tmp_path):

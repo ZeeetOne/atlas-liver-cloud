@@ -24,3 +24,13 @@ def test_gcs_blob_store_requires_signing_sa():
 
     with pytest.raises(ValueError, match="SIGNING_SA_EMAIL"):
         GcsBlobStore("p", "b", "")
+
+
+def test_local_blob_delete(tmp_path):
+    store = LocalBlobStore(tmp_path)
+    src = tmp_path / "a.bin"
+    src.write_bytes(b"abc")
+    store.upload(src, "x/y.bin", "application/octet-stream")
+    store.delete("x/y.bin")
+    assert not store.exists("x/y.bin")
+    store.delete("x/y.bin")  # idempotent
