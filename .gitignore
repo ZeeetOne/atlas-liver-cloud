@@ -25,3 +25,8 @@ service-account*.json
 Thumbs.db
 .vscode/
 .idea/
+
+backend/.venv/
+models/
+node_modules/
+dist/
