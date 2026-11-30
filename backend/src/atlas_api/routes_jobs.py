@@ -78,7 +78,7 @@ def create_job(body: CreateJobRequest, request: Request) -> dict:
     return {
         "job_id": job_id,
         "upload_url": blobs.signed_put_url(
-            input_path, UPLOAD_CONTENT_TYPE, PUT_EXPIRES, headers=put_headers
+            input_path, UPLOAD_CONTENT_TYPE, PUT_EXPIRES, headers=dict(put_headers)
         ),
         "upload_method": "PUT",
         "upload_headers": {"Content-Type": UPLOAD_CONTENT_TYPE, **put_headers},

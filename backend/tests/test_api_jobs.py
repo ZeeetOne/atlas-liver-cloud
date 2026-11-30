@@ -239,3 +239,16 @@ def test_cors(tmp_path):
     assert r.headers["access-control-allow-origin"] == "http://ui.test"
     r = client.get("/api/healthz", headers={"Origin": "http://evil.test"})
     assert "access-control-allow-origin" not in r.headers
+
+
+def test_signer_header_mutation_does_not_leak_into_upload_headers(tmp_path):
+    class MutatingBlobs(LocalBlobStore):
+        def signed_put_url(self, path, content_type, expires, headers=None):
+            headers["Host"] = "storage.googleapis.com"
+            return super().signed_put_url(path, content_type, expires, headers=headers)
+
+    settings = Settings(gcp_project="p", gcs_bucket="b", allowed_origins=["http://ui.test"])
+    app = create_app(settings, InMemoryJobStore(), MutatingBlobs(tmp_path), now=lambda: NOW)
+    body = create(TestClient(app)).json()
+    assert "Host" not in body["upload_headers"]
+    assert "x-goog-content-length-range" in body["upload_headers"]
