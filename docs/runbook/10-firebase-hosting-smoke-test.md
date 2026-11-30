@@ -97,6 +97,26 @@ Buka beberapa tab Console sekalian: Firestore Data, Cloud Run `atlas-worker` →
 | 9 | **Cloud Run → atlas-api → Logs** → buka entri request `POST /api/jobs` → lihat `httpRequest.remoteIp` | Bandingkan dengan IP publik kamu (mis. `curl.exe ifconfig.me`). Kemungkinan besar yang tercatat adalah IP proxy Firebase/Google, dan entri terakhir `X-Forwarded-For` yang dipakai rate limiter juga IP proxy → rate limit efektif global. Ini **keterbatasan yang diketahui** untuk demo (lihat 00-konsep); kuota harian tetap membatasi biaya. (cek: request log Cloud Run tidak menampilkan header `X-Forwarded-For` mentah; untuk melihatnya perlu log sementara di app) |
 | 10 | Catat durasi | Waktu dari upload sampai `done` (cold start + inference) — bahan laporan. Bandingkan dengan `docs/notes/cpu-benchmark.md` |
 
+### Cek Firestore setelah job nyata pertama
+
+Aplikasi memakai `FirestoreJobStore` dan belum diuji otomatis terhadap Firestore sungguhan, jadi periksa
+manual di **Firestore → Data** setelah job pertama selesai:
+
+- [ ] `jobs/<id>`: field `status`, `stage`, `progress`, `filename`, `size_bytes`, `input_path`, `mask_path`
+  (`results/<id>/mask.nii.gz`), `summary` (liver_ml, tumor_ml, tumor_burden_pct), `model_epoch`,
+  `created_at`, `started_at`, `finished_at`, `expire_at` (untuk TTL) terisi; `attempts` = `1`. Status berakhir `done`
+  dan `stage` kembali `null`.
+- [ ] `counters/<YYYY-MM-DD>` (tanggal UTC hari ini) ada dan `count` naik **1** per `POST /api/jobs` yang berhasil
+  (upload kedua → `2`).
+- [ ] `config/service` **tidak ada**, atau ada dengan `paused = false`.
+- [ ] Jalankan sweeper sekali setelah ada dokumen job: Cloud Scheduler → `atlas-sweep` → ⋮ → **Force run**.
+  Lalu **Cloud Run → atlas-api → Logs**: `POST /internal/sweep` harus **200** dengan body `{"expired": 0}`.
+  Kalau **500** dengan pesan `The query requires an index`, composite index (03.2) belum selesai dibuat atau
+  salah field — buka link di pesan error itu untuk membuatnya. Ini membuktikan query `find_stale`
+  (`status` + `started_at` / `created_at`) berfungsi.
+- [ ] Job yang tertahan `queued` lebih dari 2 jam otomatis menjadi `failed` ("Antrean melebihi batas waktu") oleh
+  sweeper berikutnya.
+
 Query **Logs Explorer** (☰ → Logging → Logs Explorer) yang berguna:
 
 ```
