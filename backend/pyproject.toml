@@ -11,7 +11,12 @@ cloud = ["google-cloud-firestore", "google-cloud-storage", "google-auth", "pydan
 api = ["fastapi", "uvicorn"]
 
 [dependency-groups]
-dev = ["pytest", "httpx", "ruff"]
+dev = [
+    "pytest",
+    "httpx",
+    "ruff",
+    "psutil>=7.2.2",
+]
 
 [build-system]
 requires = ["hatchling"]

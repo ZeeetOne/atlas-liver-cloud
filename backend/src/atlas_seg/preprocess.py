@@ -23,7 +23,11 @@ def read_nifti(path: Path) -> tuple[sitk.Image, np.ndarray, np.ndarray]:
         raise InvalidInputError("File tidak dapat dibaca sebagai NIfTI.") from exc
     if image.GetDimension() != 3:
         raise InvalidInputError("Volume harus 3D (bukan 2D/4D).")
+    if image.GetNumberOfComponentsPerPixel() != 1:
+        raise InvalidInputError("Volume harus satu channel (bukan multi-komponen).")
     array = sitk.GetArrayFromImage(image).astype(np.float32)
+    if not np.isfinite(array).all():
+        raise InvalidInputError("Volume mengandung nilai NaN/inf.")
     spacing = np.array(image.GetSpacing()[::-1])  # SimpleITK (x,y,z) -> (z,y,x)
     return image, array, spacing
 
