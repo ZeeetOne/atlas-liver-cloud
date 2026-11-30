@@ -70,14 +70,13 @@ def killswitch(cloud_event) -> None:
         f"budget exceeded: {payload['costAmount']} >= {payload['budgetAmount']} "
         f"{payload.get('currencyCode', '')}"
     ).strip()
-    doc.set(
-        {"paused": True, "paused_at": datetime.now(timezone.utc), "reason": reason},
-        merge=True,
-    )
-
     from google.cloud import pubsub_v1
 
     _get_subscriber().modify_push_config(
         subscription=subscription, push_config=pubsub_v1.types.PushConfig()
+    )
+    doc.set(
+        {"paused": True, "paused_at": datetime.now(timezone.utc), "reason": reason},
+        merge=True,
     )
     logger.warning("service paused: %s", reason)
