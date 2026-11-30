@@ -128,13 +128,14 @@ min 0, **max instances 2** sebagai batas biaya)
 - Status `queued`: frontend memanggil `POST /api/jobs/{id}/uploaded` setelah PUT sukses → api memverifikasi object
   ada di GCS → `awaiting_upload` → `queued`. Worker tetap menerima `awaiting_upload` saat claim (jika panggilan
   frontend gagal).
-- API menolak job baru (HTTP 503 "server sedang sibuk") jika jumlah job `queued`+`running` ≥ 10.
+- API menolak job baru (HTTP 503 "server sedang sibuk") jika jumlah job `queued`+`running` ≥ 4.
 - **DLQ consumer**: subscription push dari `atlas-uploads-dlq` ke endpoint api `/internal/dlq` → job `failed`.
 - **Sweeper**: Cloud Scheduler tiap 10 menit → `/internal/sweep` di api: job `running` > 20 menit → `failed`
   (atau di-requeue sekali), job `awaiting_upload` > 30 menit tanpa object → `failed`/expired.
 - **Batas waktu push**: ack deadline Pub/Sub max 600 s. Builder mengukur waktu inference di 4 vCPU lebih dulu.
-  Jika total job mendekati 9 menit: naikkan ke 8 vCPU / 32Gi dan/atau batasi ukuran volume. Topologi
-  (GCS → Pub/Sub → Cloud Run) dipertahankan; ganti ke Cloud Run Jobs/Cloud Tasks hanya jika itu tidak cukup.
+  Worker **tetap 4 vCPU / 16Gi** (keputusan user: jangan langsung besar). Jika total job mendekati 9 menit:
+  pertama batasi ukuran volume input (tolak volume yang terlalu besar setelah resample); jika masih tidak cukup,
+  ganti pemicu worker ke Cloud Tasks (deadline 30 menit) — dibahas dengan user dulu.
 
 **Pub/Sub**: GCS bucket notification (`OBJECT_FINALIZE`, `object_name_prefix=uploads/`) → topic `atlas-uploads` →
 push subscription ke worker (OIDC auth, ack deadline 600 s, retry policy exponential backoff, DLQ
@@ -170,7 +171,7 @@ frontend. Bucket tetap private (uniform bucket-level access, public access preve
 ### 6.2 Keamanan & biaya (layanan publik)
 - Tidak ada login; `job_id` UUID4 berfungsi sebagai "kunci" akses hasil.
 - Batas biaya berlapis: worker max instances 2, api max instances 3, ukuran upload maksimum, rate limit sederhana
-  per IP di API (in-memory, best-effort), **kuota harian 50 job** (counter Firestore per tanggal UTC; lewat batas →
+  per IP di API (in-memory, best-effort), **kuota harian 10 job** (cukup untuk demo; konfigurasi via env var `DAILY_JOB_QUOTA`) (counter Firestore per tanggal UTC; lewat batas →
   API 429).
 - **Kill switch** (keputusan user):
   - Budget Cloud Billing untuk project `atlas-liver-cloud` sebesar **Rp 85.000** (≈ USD 5; billing account dalam
