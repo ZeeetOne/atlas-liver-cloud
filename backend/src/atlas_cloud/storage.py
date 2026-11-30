@@ -4,6 +4,7 @@ import shutil
 from datetime import timedelta
 from pathlib import Path
 from typing import Protocol
+from urllib.parse import quote
 
 
 class BlobStore(Protocol):
@@ -14,7 +15,9 @@ class BlobStore(Protocol):
         expires: timedelta,
         headers: dict[str, str] | None = None,
     ) -> str: ...
-    def signed_get_url(self, path: str, expires: timedelta) -> str: ...
+    def signed_get_url(
+        self, path: str, expires: timedelta, download_name: str | None = None
+    ) -> str: ...
     def delete(self, path: str) -> None: ...
     def exists(self, path: str) -> bool: ...
     def size(self, path: str) -> int | None: ...
@@ -38,8 +41,13 @@ class LocalBlobStore:
     ) -> str:
         return f"{self._p(path).resolve().as_uri()}?method=PUT"
 
-    def signed_get_url(self, path: str, expires: timedelta) -> str:
-        return f"{self._p(path).resolve().as_uri()}?method=GET"
+    def signed_get_url(
+        self, path: str, expires: timedelta, download_name: str | None = None
+    ) -> str:
+        url = f"{self._p(path).resolve().as_uri()}?method=GET"
+        if download_name:
+            url += f"&download_name={quote(download_name)}"
+        return url
 
     def delete(self, path: str) -> None:
         self._p(path).unlink(missing_ok=True)
@@ -107,12 +115,16 @@ class GcsBlobStore:
             access_token=self._token(),
         )
 
-    def signed_get_url(self, path: str, expires: timedelta) -> str:
+    def signed_get_url(
+        self, path: str, expires: timedelta, download_name: str | None = None
+    ) -> str:
         sa = self._require_signer()
+        disposition = f'attachment; filename="{download_name}"' if download_name else None
         return self._bucket.blob(path).generate_signed_url(
             version="v4",
             expiration=expires,
             method="GET",
+            response_disposition=disposition,
             service_account_email=sa,
             access_token=self._token(),
         )

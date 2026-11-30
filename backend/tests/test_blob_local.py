@@ -45,3 +45,9 @@ def test_local_blob_delete(tmp_path):
     store.delete("x/y.bin")
     assert not store.exists("x/y.bin")
     store.delete("x/y.bin")  # idempotent
+
+
+def test_signed_get_url_download_name(tmp_path):
+    store = LocalBlobStore(tmp_path)
+    url = store.signed_get_url("x/y.bin", timedelta(minutes=5), download_name="a_mask.nii.gz")
+    assert "download_name=a_mask.nii.gz" in url

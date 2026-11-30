@@ -1,7 +1,11 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError, getJob } from '../api'
+import SummaryCard from '../components/SummaryCard'
+import { maskFilename } from '../format'
 import type { JobStage, JobStatus, JobView } from '../api'
+
+const Viewer = lazy(() => import('../components/Viewer'))
 
 const POLL_MS = 3000
 
@@ -85,7 +89,27 @@ export default function JobPage() {
           )}
           {job.status === 'failed' && <p className="error">{job.error ?? 'Pemrosesan gagal.'}</p>}
           {job.status === 'done' && (
-            <div className="result-slot">{/* Task 11: NiiVue viewer, ringkasan, unduh mask */}</div>
+            <div className="result-slot">
+              {job.input_url && job.mask_url ? (
+                <>
+                  <Suspense fallback={<p>Memuat viewer...</p>}>
+                    <Viewer inputUrl={job.input_url} maskUrl={job.mask_url} />
+                  </Suspense>
+                  <SummaryCard summary={job.summary} />
+                  <p>
+                    <a
+                      className="button-link"
+                      href={job.mask_url}
+                      download={maskFilename(job.filename)}
+                    >
+                      Unduh mask (.nii.gz)
+                    </a>
+                  </p>
+                </>
+              ) : (
+                <p className="error">Hasil belum tersedia. Coba muat ulang halaman.</p>
+              )}
+            </div>
           )}
         </section>
       )}
