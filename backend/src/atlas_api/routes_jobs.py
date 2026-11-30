@@ -1,9 +1,10 @@
 """Public job endpoints, all under /api."""
 
+import re
 import uuid
 from datetime import timedelta
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from atlas_cloud.jobs import Job, JobStatus
@@ -14,6 +15,8 @@ router = APIRouter(prefix="/api")
 PUT_EXPIRES = timedelta(minutes=15)
 GET_EXPIRES = timedelta(hours=1)
 UPLOAD_CONTENT_TYPE = "application/octet-stream"
+STATUS_CACHE_CONTROL = "public, max-age=30"
+_JOB_ID_RE = re.compile(r"[0-9a-f]{32}")  # uuid4().hex
 
 
 class CreateJobRequest(BaseModel):
@@ -31,14 +34,25 @@ def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def _check_job_id(job_id: str) -> None:
+    if not _JOB_ID_RE.fullmatch(job_id):
+        raise HTTPException(404, detail="not_found")
+
+
+def _is_paused(request: Request) -> bool:
+    st = request.app.state
+    return st.paused_cache.get(st.jobs.is_paused)
+
+
 @router.get("/healthz")
 def healthz() -> dict:
     return {"ok": True}
 
 
 @router.get("/status")
-def status(request: Request) -> dict:
-    return {"paused": request.app.state.jobs.is_paused()}
+def status(request: Request, response: Response) -> dict:
+    response.headers["Cache-Control"] = STATUS_CACHE_CONTROL
+    return {"paused": _is_paused(request)}
 
 
 @router.post("/jobs", status_code=201)
@@ -46,7 +60,7 @@ def create_job(body: CreateJobRequest, request: Request) -> dict:
     st = request.app.state
     settings, jobs, blobs = st.settings, st.jobs, st.blobs
 
-    if jobs.is_paused():
+    if _is_paused(request):
         raise HTTPException(503, detail="service_paused")
     ext = normalize_ext(body.filename)
     if ext is None:
@@ -88,6 +102,7 @@ def create_job(body: CreateJobRequest, request: Request) -> dict:
 
 @router.post("/jobs/{job_id}/uploaded")
 def job_uploaded(job_id: str, request: Request) -> dict:
+    _check_job_id(job_id)
     st = request.app.state
     job = st.jobs.get(job_id)
     if job is None:
@@ -109,6 +124,7 @@ def job_uploaded(job_id: str, request: Request) -> dict:
 
 @router.get("/jobs/{job_id}")
 def get_job(job_id: str, request: Request) -> dict:
+    _check_job_id(job_id)
     st = request.app.state
     job = st.jobs.get(job_id)
     if job is None:

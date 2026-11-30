@@ -182,7 +182,7 @@ def test_uploaded_size_mismatch_deletes_and_fails(tmp_path):
 
 def test_uploaded_unknown_job(tmp_path):
     client, _, _ = make(tmp_path)
-    assert client.post("/api/jobs/nope/uploaded").status_code == 404
+    assert client.post(f"/api/jobs/{'a' * 32}/uploaded").status_code == 404
 
 
 def test_put_url_requires_content_length_range(tmp_path):
@@ -224,7 +224,7 @@ def test_get_job_running_vs_done(tmp_path):
 
 def test_get_unknown_job(tmp_path):
     client, _, _ = make(tmp_path)
-    r = client.get("/api/jobs/nope")
+    r = client.get(f"/api/jobs/{'a' * 32}")
     assert (r.status_code, r.json()) == (404, {"detail": "not_found"})
 
 
@@ -278,3 +278,61 @@ def test_done_job_mask_url_carries_download_name_only_for_mask(tmp_path):
     jobs.update(jid, status=JobStatus.done, mask_path=result_path(jid), summary={}, finished_at=NOW)
     client.get(f"/api/jobs/{jid}")
     assert calls == [(upload_path(jid, ".nii.gz"), None), (result_path(jid), "My_Scan_mask.nii.gz")]
+
+
+class SpyStore(InMemoryJobStore):
+    def __init__(self):
+        super().__init__()
+        self.calls: list[str] = []
+
+    def get(self, job_id):
+        self.calls.append(f"get:{job_id}")
+        return super().get(job_id)
+
+    def is_paused(self):
+        self.calls.append("is_paused")
+        return super().is_paused()
+
+
+def make_spy(tmp_path, monotonic=None):
+    settings = Settings(signing_sa_email="sa@x", gcp_project="p", gcs_bucket="b")
+    jobs = SpyStore()
+    kw = {"monotonic": monotonic} if monotonic else {}
+    app = create_app(settings, jobs, LocalBlobStore(tmp_path), now=lambda: NOW, **kw)
+    return TestClient(app), jobs
+
+
+@pytest.mark.parametrize("bad", ["nope", "__x__", "A" * 32, "a" * 31, "a" * 33, "%2E%2E"])
+def test_invalid_job_id_is_404_without_touching_store(tmp_path, bad):
+    client, jobs = make_spy(tmp_path)
+    for r in (client.get(f"/api/jobs/{bad}"), client.post(f"/api/jobs/{bad}/uploaded")):
+        assert (r.status_code, r.json()) == (404, {"detail": "not_found"})
+    assert jobs.calls == []
+
+
+def test_valid_job_id_reaches_store(tmp_path):
+    client, jobs = make_spy(tmp_path)
+    assert client.get(f"/api/jobs/{'a' * 32}").status_code == 404
+    assert jobs.calls == [f"get:{'a' * 32}"]
+
+
+def test_status_has_cache_control(tmp_path):
+    client, _ = make_spy(tmp_path)
+    r = client.get("/api/status")
+    assert r.headers["cache-control"] == "public, max-age=30"
+
+
+def test_paused_flag_is_cached_for_20s(tmp_path):
+    t = [0.0]
+    client, jobs = make_spy(tmp_path, monotonic=lambda: t[0])
+    for _ in range(3):
+        assert client.get("/api/status").json() == {"paused": False}
+    assert create(client).status_code == 201
+    assert jobs.calls.count("is_paused") == 1
+    jobs.paused = True
+    t[0] = 19.9
+    assert client.get("/api/status").json() == {"paused": False}
+    t[0] = 20.0
+    assert client.get("/api/status").json() == {"paused": True}
+    assert create(client).status_code == 503
+    assert jobs.calls.count("is_paused") == 2
