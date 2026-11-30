@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from atlas_api.ratelimit import RateLimiter
+from atlas_api.routes_internal import router as internal_router
 from atlas_api.routes_jobs import router as jobs_router
 from atlas_cloud.deps import build_stores
 from atlas_cloud.jobs import JobStore
@@ -45,4 +46,5 @@ def create_app(
         allow_headers=["*"],
     )
     app.include_router(jobs_router)
+    app.include_router(internal_router)
     return app
