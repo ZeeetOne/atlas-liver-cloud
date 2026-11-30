@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from atlas_cloud.jobs import Job, JobStatus
-from atlas_cloud.paths import normalize_ext, upload_path
+from atlas_cloud.paths import mask_download_name, normalize_ext, upload_path
 
 router = APIRouter(prefix="/api")
 
@@ -127,5 +127,7 @@ def get_job(job_id: str, request: Request) -> dict:
     if job.status == JobStatus.done:
         body["input_url"] = st.blobs.signed_get_url(job.input_path, GET_EXPIRES)
         if job.mask_path:
-            body["mask_url"] = st.blobs.signed_get_url(job.mask_path, GET_EXPIRES)
+            body["mask_url"] = st.blobs.signed_get_url(
+                job.mask_path, GET_EXPIRES, download_name=mask_download_name(job.filename)
+            )
     return body

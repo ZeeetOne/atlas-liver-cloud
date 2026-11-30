@@ -116,6 +116,8 @@ export default function Viewer({ inputUrl, maskUrl }: Props) {
     }
   }
 
+  const disabled = loading || error !== null
+
   return (
     <div className="viewer">
       <div className="viewer-modes" role="group" aria-label="Mode tampilan">
@@ -126,7 +128,7 @@ export default function Viewer({ inputUrl, maskUrl }: Props) {
             aria-pressed={mode === m.type}
             className={mode === m.type ? 'active' : ''}
             onClick={() => chooseMode(m.type)}
-            disabled={loading || error !== null}
+            disabled={disabled}
           >
             {m.label}
           </button>
@@ -150,6 +152,7 @@ export default function Viewer({ inputUrl, maskUrl }: Props) {
             max={1}
             step={0.05}
             value={opacity}
+            disabled={disabled}
             onChange={(e) => changeOpacity(Number(e.target.value))}
           />
         </label>
@@ -157,6 +160,7 @@ export default function Viewer({ inputUrl, maskUrl }: Props) {
           <input
             type="checkbox"
             checked={showLiver}
+            disabled={disabled}
             onChange={(e) => toggleLabel(e.target.checked, showTumor)}
           />
           <span className="swatch liver" /> Liver
@@ -165,6 +169,7 @@ export default function Viewer({ inputUrl, maskUrl }: Props) {
           <input
             type="checkbox"
             checked={showTumor}
+            disabled={disabled}
             onChange={(e) => toggleLabel(showLiver, e.target.checked)}
           />
           <span className="swatch tumor" /> Tumor

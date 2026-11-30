@@ -27,3 +27,21 @@ def normalize_ext(filename: str) -> str | None:
         if lower.endswith(ext) and len(lower) > len(ext):
             return ext
     return None
+
+
+MASK_SUFFIX = "_mask.nii.gz"
+MASK_FALLBACK = "mask.nii.gz"
+MASK_NAME_MAX = 100
+
+
+def mask_download_name(filename: str) -> str:
+    """Safe download filename for the mask: `<base>_mask.nii.gz`.
+
+    Strips .nii/.nii.gz (case-insensitive), replaces anything outside
+    [A-Za-z0-9._-] with `_`, caps total length at 100, falls back to `mask.nii.gz`.
+    """
+    base = re.sub(r"\.nii(\.gz)?$", "", filename, flags=re.IGNORECASE)
+    base = re.sub(r"[^A-Za-z0-9._-]", "_", base)[: MASK_NAME_MAX - len(MASK_SUFFIX)]
+    if not base.strip("._"):
+        return MASK_FALLBACK
+    return base + MASK_SUFFIX

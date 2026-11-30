@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from atlas_api.main import create_app
 from atlas_api.ratelimit import RateLimiter
 from atlas_cloud.jobs import InMemoryJobStore, JobStatus
-from atlas_cloud.paths import result_path
+from atlas_cloud.paths import result_path, upload_path
 from atlas_cloud.settings import Settings
 from atlas_cloud.storage import LocalBlobStore
 
@@ -258,3 +258,23 @@ def test_signer_header_mutation_does_not_leak_into_upload_headers(tmp_path):
     body = create(TestClient(app)).json()
     assert "Host" not in body["upload_headers"]
     assert "x-goog-content-length-range" in body["upload_headers"]
+
+
+def test_done_job_mask_url_carries_download_name_only_for_mask(tmp_path):
+    calls = []
+
+    class Recording(LocalBlobStore):
+        def signed_get_url(self, path, expires, download_name=None):
+            calls.append((path, download_name))
+            return super().signed_get_url(path, expires, download_name)
+
+    settings = Settings(
+        signing_sa_email="sa@x", gcp_project="p", gcs_bucket="b", allowed_origins=["http://ui.test"]
+    )
+    jobs = InMemoryJobStore()
+    app = create_app(settings, jobs, Recording(tmp_path), now=lambda: NOW)
+    client = TestClient(app)
+    jid = create(client, filename="My Scan.NII.GZ").json()["job_id"]
+    jobs.update(jid, status=JobStatus.done, mask_path=result_path(jid), summary={}, finished_at=NOW)
+    client.get(f"/api/jobs/{jid}")
+    assert calls == [(upload_path(jid, ".nii.gz"), None), (result_path(jid), "My_Scan_mask.nii.gz")]

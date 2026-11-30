@@ -30,4 +30,4 @@ backend/.venv/
 models/
 node_modules/
 dist/
-frontend/public/dev-data/
+frontend/dev-data/
