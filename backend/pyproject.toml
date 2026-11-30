@@ -1,0 +1,37 @@
+[project]
+name = "atlas-liver-cloud"
+version = "0.1.0"
+description = "Layanan segmentasi liver + tumor MRI 3D (ATLAS) di Google Cloud"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[project.optional-dependencies]
+ml = ["torch", "numpy", "scipy", "SimpleITK"]
+cloud = ["google-cloud-firestore", "google-cloud-storage", "google-auth", "pydantic-settings"]
+api = ["fastapi", "uvicorn"]
+
+[dependency-groups]
+dev = ["pytest", "httpx", "ruff"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/atlas_seg", "src/atlas_cloud", "src/atlas_api", "src/atlas_worker"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["error"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
