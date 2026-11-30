@@ -17,13 +17,24 @@ def test_local_blob_roundtrip(tmp_path):
     assert "GET" in store.signed_get_url("x/y.bin", timedelta(minutes=5))
 
 
-def test_gcs_blob_store_requires_signing_sa():
+def test_gcs_blob_store_signing_requires_sa(monkeypatch):
+    import google.auth
     import pytest
+    from google.cloud import storage
 
     from atlas_cloud.storage import GcsBlobStore
 
+    monkeypatch.setattr(google.auth, "default", lambda scopes=None: (object(), "p"))
+    monkeypatch.setattr(
+        storage,
+        "Client",
+        lambda project=None: type("C", (), {"bucket": lambda self, b: object()})(),
+    )
+    store = GcsBlobStore("p", "b")  # construct without signer is fine
     with pytest.raises(ValueError, match="SIGNING_SA_EMAIL"):
-        GcsBlobStore("p", "b", "")
+        store.signed_get_url("x", timedelta(minutes=1))
+    with pytest.raises(ValueError, match="SIGNING_SA_EMAIL"):
+        store.signed_put_url("x", "text/plain", timedelta(minutes=1))
 
 
 def test_local_blob_delete(tmp_path):

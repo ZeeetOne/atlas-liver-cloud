@@ -65,9 +65,7 @@ class LocalBlobStore:
 class GcsBlobStore:
     """Signs V4 URLs through IAM signBlob (no key file) using the ADC access token."""
 
-    def __init__(self, project: str, bucket: str, signing_sa_email: str) -> None:
-        if not signing_sa_email:
-            raise ValueError("SIGNING_SA_EMAIL must be set to sign GCS URLs")
+    def __init__(self, project: str, bucket: str, signing_sa_email: str = "") -> None:
         import google.auth
         from google.cloud import storage
 
@@ -76,6 +74,11 @@ class GcsBlobStore:
             scopes=["https://www.googleapis.com/auth/cloud-platform"]
         )
         self._bucket = storage.Client(project=project).bucket(bucket)
+
+    def _require_signer(self) -> str:
+        if not self._sa:
+            raise ValueError("SIGNING_SA_EMAIL must be set to sign GCS URLs")
+        return self._sa
 
     def _token(self) -> str:
         from google.auth.transport.requests import Request
@@ -93,22 +96,24 @@ class GcsBlobStore:
         expires: timedelta,
         headers: dict[str, str] | None = None,
     ) -> str:
+        sa = self._require_signer()
         return self._bucket.blob(path).generate_signed_url(
             version="v4",
             expiration=expires,
             method="PUT",
             content_type=content_type,
             headers=headers,
-            service_account_email=self._sa,
+            service_account_email=sa,
             access_token=self._token(),
         )
 
     def signed_get_url(self, path: str, expires: timedelta) -> str:
+        sa = self._require_signer()
         return self._bucket.blob(path).generate_signed_url(
             version="v4",
             expiration=expires,
             method="GET",
-            service_account_email=self._sa,
+            service_account_email=sa,
             access_token=self._token(),
         )
 

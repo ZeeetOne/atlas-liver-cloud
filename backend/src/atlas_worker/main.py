@@ -14,6 +14,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from atlas_cloud.auth import verify_push_token
 from atlas_cloud.deps import build_stores
 from atlas_cloud.jobs import JobStore
+from atlas_cloud.logging_setup import configure_logging
 from atlas_cloud.model_fetch import fetch_model
 from atlas_cloud.paths import parse_upload_path
 from atlas_cloud.pubsub import push_attributes, push_object_id
@@ -46,6 +47,7 @@ def create_app(
     *,
     now: Callable[[], datetime] = _utcnow,
 ) -> FastAPI:
+    configure_logging()
     settings = settings or get_settings()
     if jobs is None or blobs is None:
         built_jobs, built_blobs = build_stores(settings)
