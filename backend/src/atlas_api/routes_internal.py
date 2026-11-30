@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from atlas_cloud.auth import verify_push_token
 from atlas_cloud.jobs import JobStatus
 from atlas_cloud.paths import parse_upload_path
+from atlas_cloud.pubsub import push_object_id
 
 router = APIRouter(prefix="/internal")
 
@@ -26,15 +27,6 @@ def require_push_auth(request: Request, authorization: str | None = Header(None)
         raise HTTPException(401, detail="unauthorized") from None
 
 
-def _object_id(body: object) -> str | None:
-    if not isinstance(body, dict):
-        return None
-    message = body.get("message")
-    attributes = message.get("attributes") if isinstance(message, dict) else None
-    object_id = attributes.get("objectId") if isinstance(attributes, dict) else None
-    return object_id if isinstance(object_id, str) else None
-
-
 @router.post("/dlq", status_code=204, dependencies=[Depends(require_push_auth)])
 async def dlq(request: Request) -> Response:
     # Always ack: a dead-lettered message has nothing left to retry.
@@ -42,7 +34,7 @@ async def dlq(request: Request) -> Response:
         body = await request.json()
     except ValueError:
         return Response(status_code=204)
-    object_id = _object_id(body)
+    object_id = push_object_id(body)
     parsed = parse_upload_path(object_id) if object_id else None
     if parsed is None:
         return Response(status_code=204)
