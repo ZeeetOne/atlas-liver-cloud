@@ -52,6 +52,7 @@ cloud = [
     { name = "google-cloud-firestore" },
     { name = "google-cloud-storage" },
     { name = "pydantic-settings" },
+    { name = "requests" },
 ]
 ml = [
     { name = "numpy" },
@@ -77,6 +78,7 @@ requires-dist = [
     { name = "google-cloud-storage", marker = "extra == 'cloud'" },
     { name = "numpy", marker = "extra == 'ml'" },
     { name = "pydantic-settings", marker = "extra == 'cloud'" },
+    { name = "requests", marker = "extra == 'cloud'" },
     { name = "scipy", marker = "extra == 'ml'" },
     { name = "simpleitk", marker = "extra == 'ml'" },
     { name = "torch", marker = "extra == 'ml'", index = "https://download.pytorch.org/whl/cpu" },
