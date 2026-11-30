@@ -1,0 +1,214 @@
+import base64
+import json
+from datetime import UTC, datetime
+
+import numpy as np
+import pytest
+import SimpleITK as sitk
+from fastapi.testclient import TestClient
+from torch import nn
+
+from atlas_cloud.jobs import InMemoryJobStore, Job, JobStatus
+from atlas_cloud.settings import Settings
+from atlas_cloud.storage import LocalBlobStore
+from atlas_seg.checkpoint import LoadedModel
+from atlas_seg.errors import InvalidInputError
+from atlas_seg.pipeline import Summary
+from atlas_worker import runner
+from atlas_worker.main import create_app, require_push_auth
+
+NOW = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
+SUMMARY = Summary(
+    liver_ml=1.0, tumor_ml=0.5, tumor_burden_pct=33.3, shape=[1, 2, 3], spacing=[1.0] * 3
+)
+
+
+def _loaded() -> LoadedModel:
+    return LoadedModel(model=nn.Conv3d(1, 3, 1), patch=(16, 32, 32), epoch=7, arch="dummy")
+
+
+def make(tmp_path, *, authed=True, max_upload_bytes=200 * 1024 * 1024):
+    settings = Settings(gcp_project="p", gcs_bucket="b", max_upload_bytes=max_upload_bytes)
+    jobs = InMemoryJobStore()
+    blobs = LocalBlobStore(tmp_path / "blobs")
+    app = create_app(settings, jobs, blobs, loaded=_loaded(), now=lambda: NOW)
+    if authed:
+        app.dependency_overrides[require_push_auth] = lambda: None
+    return TestClient(app), jobs, blobs
+
+
+def add(jobs, blobs, job_id="j1", status=JobStatus.queued, ext=".nii.gz", data=b"abc"):
+    path = f"uploads/{job_id}/input{ext}"
+    jobs.create(
+        Job(
+            id=job_id,
+            status=status,
+            filename=f"s{ext}",
+            size_bytes=len(data or b""),
+            input_path=path,
+            created_at=NOW,
+        )
+    )
+    if data is not None:
+        target = blobs.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+
+
+def push(object_id, event="OBJECT_FINALIZE"):
+    attrs = {"eventType": event, "bucketId": "b", "objectId": object_id}
+    data = base64.b64encode(json.dumps({"name": object_id}).encode()).decode()
+    return {"message": {"attributes": attrs, "data": data, "messageId": "1"}, "subscription": "s"}
+
+
+def post(client, object_id, **kw):
+    return client.post("/pubsub/push", json=push(object_id, **kw))
+
+
+def fake_segment(calls=None, exc=None):
+    def _segment(image_path, loaded, device, on_stage=None, on_progress=None):
+        if calls is not None:
+            calls.append(image_path.name)
+        if exc:
+            raise exc
+        for s in ("preprocessing", "inference"):
+            on_stage(s)
+        for p in (0.05, 0.12, 0.15, 0.3, 0.5, 1.0):
+            on_progress(p)
+        on_stage("postprocessing")
+        return sitk.GetImageFromArray(np.zeros((2, 3, 4), np.uint8)), SUMMARY
+
+    return _segment
+
+
+def test_push_requires_auth(tmp_path):
+    client, _, _ = make(tmp_path, authed=False)
+    r = post(client, "uploads/j1/input.nii.gz")
+    assert (r.status_code, r.json()) == (401, {"detail": "unauthorized"})
+
+
+def test_healthz(tmp_path):
+    client, _, _ = make(tmp_path)
+    assert client.get("/healthz").json() == {"status": "ok"}
+
+
+def test_push_processes_job(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "segment", fake_segment())
+    client, jobs, blobs = make(tmp_path)
+    add(jobs, blobs)
+    assert post(client, "uploads/j1/input.nii.gz").status_code == 204
+    job = jobs.get("j1")
+    assert job.status == JobStatus.done
+    assert job.mask_path == "results/j1/mask.nii.gz"
+    assert blobs.exists("results/j1/mask.nii.gz")
+    assert job.summary == SUMMARY.to_dict()
+    assert job.model_epoch == 7
+    assert job.progress == 1.0
+    assert job.finished_at == NOW
+
+
+def test_nii_extension_is_preserved_in_workdir(tmp_path, monkeypatch):
+    calls: list[str] = []
+    monkeypatch.setattr(runner, "segment", fake_segment(calls))
+    client, jobs, blobs = make(tmp_path)
+    add(jobs, blobs, ext=".nii")
+    post(client, "uploads/j1/input.nii")
+    assert calls == ["input.nii"]
+
+
+def test_progress_updates_throttled(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "segment", fake_segment())
+    client, jobs, blobs = make(tmp_path)
+    writes: list[float] = []
+    orig = jobs.update
+
+    def spy(job_id, **fields):
+        if "progress" in fields:
+            writes.append(fields["progress"])
+        orig(job_id, **fields)
+
+    jobs.update = spy
+    add(jobs, blobs)
+    post(client, "uploads/j1/input.nii.gz")
+    # 0.05 and 0.15 skipped (< 0.1 since last write)
+    assert writes[:4] == [0.12, 0.3, 0.5, 1.0]
+
+
+@pytest.mark.parametrize("status", [JobStatus.running, JobStatus.done])
+def test_duplicate_push_is_noop(tmp_path, monkeypatch, status):
+    calls: list[str] = []
+    monkeypatch.setattr(runner, "segment", fake_segment(calls))
+    client, jobs, blobs = make(tmp_path)
+    add(jobs, blobs, status=status)
+    assert post(client, "uploads/j1/input.nii.gz").status_code == 204
+    assert calls == []
+    assert jobs.get("j1").status == status
+
+
+def test_invalid_input_marks_failed(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "segment", fake_segment(exc=InvalidInputError("Volume kosong")))
+    client, jobs, blobs = make(tmp_path)
+    add(jobs, blobs)
+    assert post(client, "uploads/j1/input.nii.gz").status_code == 204
+    job = jobs.get("j1")
+    assert (job.status, job.error) == (JobStatus.failed, "Volume kosong")
+    assert job.finished_at == NOW
+
+
+def test_unexpected_error_marks_failed_and_logs(tmp_path, monkeypatch, caplog):
+    monkeypatch.setattr(runner, "segment", fake_segment(exc=RuntimeError("boom")))
+    client, jobs, blobs = make(tmp_path)
+    add(jobs, blobs)
+    assert post(client, "uploads/j1/input.nii.gz").status_code == 204
+    job = jobs.get("j1")
+    assert (job.status, job.error) == (JobStatus.failed, "Terjadi kesalahan internal")
+    rec = [r for r in caplog.records if r.exc_info]
+    assert rec and "j1" in rec[0].getMessage()
+
+
+def test_missing_or_oversized_file_fails(tmp_path, monkeypatch):
+    calls: list[str] = []
+    monkeypatch.setattr(runner, "segment", fake_segment(calls))
+    client, jobs, blobs = make(tmp_path, max_upload_bytes=2)
+    add(jobs, blobs, "big", data=b"abcdef")
+    add(jobs, blobs, "gone", data=None)
+    for jid in ("big", "gone"):
+        assert post(client, f"uploads/{jid}/input.nii.gz").status_code == 204
+        job = jobs.get(jid)
+        assert (job.status, job.error) == (JobStatus.failed, "Ukuran file tidak sesuai")
+    assert calls == []
+
+
+def test_ignores_non_upload_objects_and_other_events(tmp_path, monkeypatch):
+    calls: list[str] = []
+    monkeypatch.setattr(runner, "segment", fake_segment(calls))
+    client, jobs, blobs = make(tmp_path)
+    add(jobs, blobs)
+    for body in (
+        push("results/j1/mask.nii.gz"),
+        push("uploads/j1/input.nii.gz", event="OBJECT_DELETE"),
+        {"message": {}},
+    ):
+        assert client.post("/pubsub/push", json=body).status_code == 204
+    assert calls == []
+    assert jobs.get("j1").status == JobStatus.queued
+
+
+def test_end_to_end_with_real_pipeline(tmp_path):
+    rng = np.random.default_rng(0)
+    arr = rng.uniform(1, 100, (12, 30, 40)).astype(np.float32)
+    img = sitk.GetImageFromArray(arr)
+    img.SetSpacing((1.5, 1.2, 3.0))
+    src = tmp_path / "src.nii.gz"
+    sitk.WriteImage(img, str(src))
+
+    client, jobs, blobs = make(tmp_path)
+    add(jobs, blobs, data=src.read_bytes())
+    assert post(client, "uploads/j1/input.nii.gz").status_code == 204
+
+    job = jobs.get("j1")
+    assert job.status == JobStatus.done, job.error
+    assert set(job.summary) == {"liver_ml", "tumor_ml", "tumor_burden_pct", "shape", "spacing"}
+    mask = sitk.ReadImage(str(blobs.root / "results/j1/mask.nii.gz"))
+    assert mask.GetSize() == img.GetSize()
+    assert mask.GetPixelID() == sitk.sitkUInt8
