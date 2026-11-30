@@ -48,3 +48,16 @@ def test_invalid_token(monkeypatch):
 def test_success(monkeypatch):
     _patch(monkeypatch, OK)
     auth.verify_push_token("Bearer tok", "aud", ["sa@x.iam"])
+
+
+def test_request_object_is_reused(monkeypatch):
+    seen = []
+
+    def fake(token, request, audience=None):
+        seen.append(request)
+        return OK
+
+    monkeypatch.setattr(auth.id_token, "verify_oauth2_token", fake)
+    for _ in range(2):
+        auth.verify_push_token("Bearer tok", "aud", ["sa@x.iam"])
+    assert seen[0] is seen[1] is auth._REQUEST

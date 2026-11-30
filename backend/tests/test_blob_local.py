@@ -15,3 +15,12 @@ def test_local_blob_roundtrip(tmp_path):
     assert dest.read_bytes() == b"abc"
     assert store.signed_put_url("x/y.bin", "text/plain", timedelta(minutes=5)).startswith("file://")
     assert "GET" in store.signed_get_url("x/y.bin", timedelta(minutes=5))
+
+
+def test_gcs_blob_store_requires_signing_sa():
+    import pytest
+
+    from atlas_cloud.storage import GcsBlobStore
+
+    with pytest.raises(ValueError, match="SIGNING_SA_EMAIL"):
+        GcsBlobStore("p", "b", "")

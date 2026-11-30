@@ -50,6 +50,8 @@ class GcsBlobStore:
     """Signs V4 URLs through IAM signBlob (no key file) using the ADC access token."""
 
     def __init__(self, project: str, bucket: str, signing_sa_email: str) -> None:
+        if not signing_sa_email:
+            raise ValueError("SIGNING_SA_EMAIL must be set to sign GCS URLs")
         import google.auth
         from google.cloud import storage
 
