@@ -1,4 +1,10 @@
-from atlas_cloud.paths import mask_download_name, normalize_ext, parse_upload_path, result_path, upload_path
+from atlas_cloud.paths import (
+    mask_download_name,
+    normalize_ext,
+    parse_upload_path,
+    result_path,
+    upload_path,
+)
 
 
 def test_upload_and_result_paths():

@@ -1,5 +1,6 @@
 """FastAPI app factory for the public API."""
 
+import time
 from collections.abc import Callable
 from datetime import UTC, datetime
 
@@ -9,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from atlas_api.ratelimit import RateLimiter
 from atlas_api.routes_internal import router as internal_router
 from atlas_api.routes_jobs import router as jobs_router
+from atlas_api.ttlcache import PAUSED_CACHE_TTL, TtlValue
 from atlas_cloud.deps import build_stores
 from atlas_cloud.jobs import JobStore
 from atlas_cloud.logging_setup import configure_logging
@@ -27,6 +29,7 @@ def create_app(
     *,
     now: Callable[[], datetime] = _utcnow,
     limiter: RateLimiter | None = None,
+    monotonic: Callable[[], float] = time.monotonic,
 ) -> FastAPI:
     configure_logging()
     settings = settings or get_settings()
@@ -42,6 +45,7 @@ def create_app(
     app.state.blobs = blobs
     app.state.now = now
     app.state.limiter = limiter or RateLimiter()
+    app.state.paused_cache = TtlValue(PAUSED_CACHE_TTL, monotonic)
 
     app.add_middleware(
         CORSMiddleware,

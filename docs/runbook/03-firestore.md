@@ -43,8 +43,9 @@ gcloud firestore databases list
 
 ## Langkah 3.2 — Composite index untuk sweeper
 
-Sweeper (`/internal/sweep`) menjalankan dua query:
-`status == "running" AND started_at < X` dan `status == "awaiting_upload" AND created_at < X`.
+Sweeper (`/internal/sweep`) menjalankan tiga query:
+`status == "running" AND started_at < X`, `status == "awaiting_upload" AND created_at < X`, dan
+`status == "queued" AND created_at < X` (memakai index yang sama dengan query kedua).
 Firestore otomatis membuat index satu field, tapi **kombinasi equality + range pada dua field berbeda butuh composite
 index**; tanpa index, query gagal dengan error `FAILED_PRECONDITION: The query requires an index`.
 

@@ -93,3 +93,14 @@ def test_find_stale(store):
     store.create(make("q_old", status=JobStatus.queued, created=NOW - timedelta(hours=2)))
     stale = store.find_stale(timedelta(minutes=20), timedelta(minutes=30), NOW)
     assert sorted(j.id for j in stale) == ["aw_old", "run_old"]
+
+
+def test_find_stale_queued(store):
+    store.create(
+        make("q_old", status=JobStatus.queued, created=NOW - timedelta(hours=2, minutes=1))
+    )
+    store.create(make("q_new", status=JobStatus.queued, created=NOW - timedelta(hours=1)))
+    stale = store.find_stale(
+        timedelta(minutes=20), timedelta(minutes=30), NOW, queued_older_than=timedelta(hours=2)
+    )
+    assert [j.id for j in stale] == ["q_old"]

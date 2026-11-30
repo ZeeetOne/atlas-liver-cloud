@@ -36,7 +36,12 @@ export default function UploadPage() {
     try {
       const resp = await createJob(file)
       await uploadFile(resp, file, setProgress)
-      await markUploaded(resp.job_id)
+      try {
+        await markUploaded(resp.job_id)
+      } catch {
+        // The file is already uploaded and the worker also accepts awaiting_upload jobs;
+        // retrying would burn another daily quota slot, so continue to the job page.
+      }
       addJob(resp.job_id, file.name)
       navigate(`/jobs/${resp.job_id}`)
     } catch (e) {

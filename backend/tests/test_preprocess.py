@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 import SimpleITK as sitk
 
+from atlas_seg import preprocess
 from atlas_seg.errors import InvalidInputError
 from atlas_seg.preprocess import nonzero_bbox, read_nifti, resample_image, zscore
 
@@ -76,3 +77,23 @@ def test_read_nifti_rejects_nonfinite(tmp_path, bad):
     sitk.WriteImage(sitk.GetImageFromArray(arr), str(path))
     with pytest.raises(InvalidInputError):
         read_nifti(path)
+
+
+def test_read_nifti_rejects_too_many_voxels(tmp_path, monkeypatch):
+    path = tmp_path / "big.nii.gz"
+    sitk.WriteImage(sitk.GetImageFromArray(np.ones((4, 5, 6), np.int16)), str(path))
+    monkeypatch.setattr(preprocess, "MAX_INPUT_VOXELS", 119)
+    with pytest.raises(InvalidInputError, match="terlalu besar"):
+        read_nifti(path)
+    monkeypatch.setattr(preprocess, "MAX_INPUT_VOXELS", 120)
+    assert read_nifti(path)[1].shape == (4, 5, 6)
+
+
+def test_resample_rejects_too_large_target(monkeypatch):
+    arr = np.ones((4, 5, 6), np.float32)
+    old, new = np.array([3.0, 1.0, 1.0]), np.array([1.0, 1.0, 1.0])  # -> (12, 5, 6) = 360
+    monkeypatch.setattr(preprocess, "MAX_RESAMPLED_VOXELS", 359)
+    with pytest.raises(InvalidInputError, match="terlalu besar"):
+        resample_image(arr, old, new)
+    monkeypatch.setattr(preprocess, "MAX_RESAMPLED_VOXELS", 360)
+    assert resample_image(arr, old, new).shape == (12, 5, 6)

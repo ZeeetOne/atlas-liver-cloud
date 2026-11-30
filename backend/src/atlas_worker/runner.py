@@ -38,13 +38,14 @@ def run_job(
     max_upload_bytes: int,
     now: Callable[[], datetime] = _utcnow,
 ) -> None:
-    """Process one job. Never raises; failures are recorded on the job."""
-    try:
-        if jobs.try_claim(job_id) is None:
-            log.info("job_id=%s duplicate or unknown job, skipping", job_id)
-            return
-    except Exception:
-        log.exception("job_id=%s claim failed", job_id)
+    """Process one job.
+
+    A failing claim (e.g. transient Firestore error) propagates, so the push handler
+    returns 5xx and Pub/Sub retries; nothing has run yet, so a retry is safe.
+    After a successful claim this never raises; failures are recorded on the job.
+    """
+    if jobs.try_claim(job_id) is None:
+        log.info("job_id=%s duplicate or unknown job, skipping", job_id)
         return
 
     try:

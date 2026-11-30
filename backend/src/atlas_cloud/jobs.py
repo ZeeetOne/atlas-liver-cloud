@@ -53,7 +53,11 @@ class JobStore(Protocol):
     def reserve_daily_slot(self, day: str, limit: int) -> bool: ...
     def is_paused(self) -> bool: ...
     def find_stale(
-        self, running_older_than: timedelta, awaiting_older_than: timedelta, now: datetime
+        self,
+        running_older_than: timedelta,
+        awaiting_older_than: timedelta,
+        now: datetime,
+        queued_older_than: timedelta | None = None,
     ) -> list[Job]: ...
 
 
@@ -62,12 +66,18 @@ def _utcnow() -> datetime:
 
 
 def _is_stale(
-    job: Job, running_older_than: timedelta, awaiting_older_than: timedelta, now: datetime
+    job: Job,
+    running_older_than: timedelta,
+    awaiting_older_than: timedelta,
+    now: datetime,
+    queued_older_than: timedelta | None = None,
 ) -> bool:
     if job.status == JobStatus.running:
         return job.started_at is not None and job.started_at < now - running_older_than
     if job.status == JobStatus.awaiting_upload:
         return job.created_at < now - awaiting_older_than
+    if job.status == JobStatus.queued:
+        return queued_older_than is not None and job.created_at < now - queued_older_than
     return False
 
 
@@ -119,12 +129,16 @@ class InMemoryJobStore:
         return self.paused
 
     def find_stale(
-        self, running_older_than: timedelta, awaiting_older_than: timedelta, now: datetime
+        self,
+        running_older_than: timedelta,
+        awaiting_older_than: timedelta,
+        now: datetime,
+        queued_older_than: timedelta | None = None,
     ) -> list[Job]:
         return [
             j.model_copy(deep=True)
             for j in self._jobs.values()
-            if _is_stale(j, running_older_than, awaiting_older_than, now)
+            if _is_stale(j, running_older_than, awaiting_older_than, now, queued_older_than)
         ]
 
 
@@ -220,7 +234,11 @@ class FirestoreJobStore:
         return bool(snap.exists and snap.to_dict().get("paused", False))
 
     def find_stale(
-        self, running_older_than: timedelta, awaiting_older_than: timedelta, now: datetime
+        self,
+        running_older_than: timedelta,
+        awaiting_older_than: timedelta,
+        now: datetime,
+        queued_older_than: timedelta | None = None,
     ) -> list[Job]:
         from google.cloud.firestore_v1.base_query import FieldFilter
 
@@ -230,4 +248,11 @@ class FirestoreJobStore:
         awaiting = self._jobs.where(
             filter=FieldFilter("status", "==", JobStatus.awaiting_upload.value)
         ).where(filter=FieldFilter("created_at", "<", now - awaiting_older_than))
-        return [self._to_job(s) for q in (running, awaiting) for s in q.stream()]
+        queries = [running, awaiting]
+        if queued_older_than is not None:
+            queries.append(
+                self._jobs.where(filter=FieldFilter("status", "==", JobStatus.queued.value)).where(
+                    filter=FieldFilter("created_at", "<", now - queued_older_than)
+                )
+            )
+        return [self._to_job(s) for q in queries for s in q.stream()]

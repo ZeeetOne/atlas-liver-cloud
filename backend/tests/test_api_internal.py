@@ -117,6 +117,21 @@ def test_sweep_expires_stale_jobs(tmp_path):
     assert client.post("/internal/sweep").json() == {"expired": 0}
 
 
+def test_sweep_expires_old_queued_jobs(tmp_path):
+    client, jobs = make(tmp_path)
+    add(jobs, "q_old", JobStatus.queued, age=timedelta(hours=2, minutes=1))
+    add(jobs, "q_new", JobStatus.queued, age=timedelta(minutes=30))
+    r = client.post("/internal/sweep")
+    assert (r.status_code, r.json()) == (200, {"expired": 1})
+    old = jobs.get("q_old")
+    assert (old.status, old.error, old.finished_at) == (
+        JobStatus.failed,
+        "Antrean melebihi batas waktu",
+        NOW,
+    )
+    assert jobs.get("q_new").status == JobStatus.queued
+
+
 def test_api_factory_requires_signer(tmp_path):
     import pytest
 

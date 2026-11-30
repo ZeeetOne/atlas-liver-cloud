@@ -166,6 +166,24 @@ def test_unexpected_error_marks_failed_and_logs(tmp_path, monkeypatch, caplog):
     assert rec and "j1" in rec[0].getMessage()
 
 
+def test_claim_error_returns_5xx_for_pubsub_retry(tmp_path, monkeypatch):
+    calls: list[str] = []
+    monkeypatch.setattr(runner, "segment", fake_segment(calls))
+    client, jobs, blobs = make(tmp_path)
+    add(jobs, blobs)
+
+    def boom(job_id):
+        raise RuntimeError("firestore unavailable")
+
+    monkeypatch.setattr(jobs, "try_claim", boom)
+    r = TestClient(client.app, raise_server_exceptions=False).post(
+        "/pubsub/push", json=push("uploads/j1/input.nii.gz")
+    )
+    assert r.status_code == 500
+    assert calls == []
+    assert jobs.get("j1").status == JobStatus.queued
+
+
 def test_missing_or_oversized_file_fails(tmp_path, monkeypatch):
     calls: list[str] = []
     monkeypatch.setattr(runner, "segment", fake_segment(calls))

@@ -27,6 +27,31 @@ gcloud scheduler jobs pause atlas-sweep --location=$REGION
 ```
 </details>
 
+## Darurat: API diserang / tagihan naik terus setelah kill switch
+
+Kill switch hanya menghentikan **inference** (worker). `atlas-api` tetap publik (`allUsers` invoker) dan tiap
+request ke `/api/status` atau `/api/jobs/<id>` tetap memakai CPU Cloud Run + baca Firestore. API sudah memakai
+cache `paused` 20 detik, header `Cache-Control: public, max-age=30` pada `/api/status`, dan menolak `job_id` tak
+valid tanpa menyentuh Firestore — tetapi banjir request tetap bisa menaikkan tagihan. Kalau Billing → Reports
+menunjukkan biaya masih naik setelah kill switch, lakukan dari yang paling ringan:
+
+| Langkah | Console | Efek |
+|---|---|---|
+| 1. Batasi instance | Cloud Run → `atlas-api` → **Edit & deploy new revision** → *Autoscaling* → **Maximum number of instances = 1** → Deploy | Biaya CPU API terbatas satu instance (request berlebih ditolak 429/503) |
+| 2. Tutup ingress | Cloud Run → `atlas-api` → tab **Networking** → *Ingress control* → **Internal** (atau **Internal and Cloud Load Balancing**) | API tidak bisa dijangkau dari internet; situs berhenti berfungsi (reversible: kembalikan ke **All**). Catatan: rewrite Firebase Hosting dihitung dari luar jaringan, jadi ingress internal juga memutus `/api/**` — itu memang tujuannya |
+| 3. Hapus layanan | Cloud Run → centang `atlas-api` → **Delete** | Permanen; bisa dibuat ulang lewat Cloud Build (07) |
+
+<details><summary>gcloud setara</summary>
+
+```bash
+gcloud run services update atlas-api --region=$REGION --max-instances=1
+gcloud run services update atlas-api --region=$REGION --ingress=internal
+gcloud run services delete atlas-api --region=$REGION --quiet
+# kembalikan ingress:
+gcloud run services update atlas-api --region=$REGION --ingress=all
+```
+</details>
+
 ## B. Hapus compute & image (tidak bisa di-undo, tapi bisa dibangun ulang dari repo)
 
 | Resource | Console | Catatan |
