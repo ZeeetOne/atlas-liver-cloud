@@ -30,6 +30,13 @@ def _utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+def _cpu_count() -> int:
+    """CPUs this process may use (affinity-aware where available)."""
+    if hasattr(os, "sched_getaffinity"):
+        return len(os.sched_getaffinity(0)) or 1
+    return os.cpu_count() or 1
+
+
 def require_push_auth(request: Request, authorization: str | None = Header(None)) -> None:
     settings = request.app.state.settings
     try:
@@ -57,12 +64,18 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if app.state.loaded is None:
-            torch.set_num_threads(os.cpu_count() or 1)
+            threads = _cpu_count()
+            torch.set_num_threads(threads)
             path = fetch_model(
                 settings.model_gcs_uri, cache_dir=Path(tempfile.gettempdir()) / "atlas-model"
             )
             app.state.loaded = load_model(path, device)
-            log.info("model loaded arch=%s epoch=%s", app.state.loaded.arch, app.state.loaded.epoch)
+            log.info(
+                "model loaded arch=%s epoch=%s threads=%d",
+                app.state.loaded.arch,
+                app.state.loaded.epoch,
+                threads,
+            )
         yield
 
     app = FastAPI(title="ATLAS Liver Cloud Worker", lifespan=lifespan)
