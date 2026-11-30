@@ -70,7 +70,9 @@ def test_read_nifti_rejects_multicomponent(tmp_path):
 def test_read_nifti_rejects_nonfinite(tmp_path, bad):
     arr = np.ones((4, 5, 6), np.float32)
     arr[1, 2, 3] = bad
-    path = tmp_path / "nan.mha"  # reader NIfTI ITK mengganti NaN/inf dengan 0; .mha mempertahankannya
+    path = (
+        tmp_path / "nan.mha"
+    )  # reader NIfTI ITK mengganti NaN/inf dengan 0; .mha mempertahankannya
     sitk.WriteImage(sitk.GetImageFromArray(arr), str(path))
     with pytest.raises(InvalidInputError):
         read_nifti(path)
