@@ -4,7 +4,8 @@
 #   gcloud builds submit --config cloudbuild.yaml .
 # Override substitution bila perlu, mis.:
 #   gcloud builds submit --config cloudbuild.yaml \
-#     --substitutions=_ALLOWED_ORIGINS="https://app.example.com,https://other.example.com" .
+#     --substitutions='^~^_ALLOWED_ORIGINS=https://app.example.com,https://other.example.com' .
+#   (`^~^` mengganti pemisah substitution dari koma ke `~`, karena nilainya mengandung koma.)
 #
 # Catatan:
 # - Image di-tag dengan BUILD_ID (selalu terisi, juga pada `gcloud builds submit` manual).

@@ -1,0 +1,16 @@
+[
+  {
+    "origin": [
+      "https://atlas-liver-cloud.web.app",
+      "https://atlas-liver-cloud.firebaseapp.com",
+      "http://localhost:5173"
+    ],
+    "method": ["PUT", "GET", "HEAD"],
+    "responseHeader": [
+      "Content-Type",
+      "x-goog-content-length-range",
+      "Content-Disposition"
+    ],
+    "maxAgeSeconds": 3600
+  }
+]
