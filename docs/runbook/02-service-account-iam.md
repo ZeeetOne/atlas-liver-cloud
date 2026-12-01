@@ -140,15 +140,15 @@ gcloud storage buckets get-iam-policy gs://$BUCKET
 
 ## Langkah 2.4 — `atlas-api-sa` boleh menandatangani atas nama dirinya sendiri
 
-- **Console:** **IAM & Admin → Service Accounts** → klik `atlas-api-sa` → tab **Permissions**
-  (kadang bernama *Principals with access*) → **Grant access**.
+- **Console:** **IAM & Admin → Service Accounts** → klik `atlas-api-sa` → tab **Principals with access** → **Grant access**.
+  (Tab **Permissions** di halaman SA adalah kebalikannya: resource apa yang boleh diakses *oleh* SA ini — bukan tempatnya.)
 - **Isian:** *New principals* = `atlas-api-sa@atlas-liver-cloud.iam.gserviceaccount.com` →
   Role **Service Account Token Creator** (`roles/iam.serviceAccountTokenCreator`) → **Save**.
 - **Kenapa?** Signed URL V4 harus ditandatangani dengan private key SA. Di Cloud Run tidak ada file key; library
   `google-cloud-storage` memanggil IAM Credentials API `signBlob` untuk SA `SIGNING_SA_EMAIL`. Memanggil `signBlob`
   butuh permission `iam.serviceAccounts.signBlob` **pada SA itu** — walaupun SA-nya diri sendiri. Diberikan di level
   SA (bukan project) supaya `atlas-api-sa` tidak bisa menyamar sebagai SA lain.
-- **Cek:** tab Permissions SA `atlas-api-sa` menampilkan dirinya dengan role Service Account Token Creator.
+- **Cek:** tab Principals with access SA `atlas-api-sa` menampilkan dirinya dengan role Service Account Token Creator.
   Bukti akhirnya di file 10: `POST /api/jobs` berhasil mengembalikan `upload_url`.
 
 <details><summary>gcloud setara</summary>
@@ -163,7 +163,7 @@ gcloud iam service-accounts add-iam-policy-binding \
 
 ## Langkah 2.5 — Pub/Sub service agent boleh mencetak token OIDC untuk `atlas-pubsub-invoker`
 
-- **Console:** **IAM & Admin → Service Accounts** → `atlas-pubsub-invoker` → tab **Permissions** → **Grant access**.
+- **Console:** **IAM & Admin → Service Accounts** → `atlas-pubsub-invoker` → tab **Principals with access** → **Grant access**.
 - **Isian:** principal `service-1096284711640@gcp-sa-pubsub.iam.gserviceaccount.com` → Role
   **Service Account Token Creator** → **Save**.
 - **Kenapa?** Saat push dengan autentikasi, yang sebenarnya membuat token OIDC adalah **Pub/Sub service agent**
@@ -171,7 +171,7 @@ gcloud iam service-accounts add-iam-policy-binding \
   project baru Google sudah memberinya secara implisit (cek: dokumentasi Pub/Sub "push authentication"), tapi
   memberikan secara eksplisit tidak merugikan dan membuat konsepnya terlihat.
   Catatan: kalau service agent tidak muncul di pencarian principal, ketik emailnya lengkap.
-- **Cek:** tab Permissions `atlas-pubsub-invoker` menampilkan service agent Pub/Sub dengan role tersebut.
+- **Cek:** tab Principals with access `atlas-pubsub-invoker` menampilkan service agent Pub/Sub dengan role tersebut.
 
 <details><summary>gcloud setara</summary>
 
@@ -187,13 +187,13 @@ gcloud iam service-accounts add-iam-policy-binding \
 
 ### Cari tahu SA mana yang dipakai Cloud Build
 
-- **Console:** ☰ → **Cloud Build** → **Settings** (menu kiri). Lihat bagian *Service account* / *Default service
+- **Console:** ☰ → **Cloud Build** → **Permissions** (menu kiri; dulu bernama *Settings*). Lihat bagian *Service account* / *Default service
   account* (cek: label persisnya bisa beda).
 - Di project ini (cek read-only 2026-12-01) default-nya adalah **Compute Engine default SA**
   `1096284711640-compute@developer.gserviceaccount.com`.
 - **Kenapa?** Sejak 2024, project baru memakai Compute default SA untuk build (bukan lagi *legacy Cloud Build SA*
   `1096284711640@cloudbuild.gserviceaccount.com`, yang di project ini juga ada dengan role
-  `cloudbuild.builds.builder`). Izin harus diberikan ke SA yang **benar-benar** dipakai; kalau halaman Settings
+  `cloudbuild.builds.builder`). Izin harus diberikan ke SA yang **benar-benar** dipakai; kalau halaman Permissions
   menampilkan SA lain, pakai SA itu di langkah berikut.
 
 ### Beri role
@@ -202,7 +202,10 @@ gcloud iam service-accounts add-iam-policy-binding \
   - **Cloud Run Admin** (`roles/run.admin`) — deploy service + set kebijakan `--allow-unauthenticated`
     (butuh `run.services.setIamPolicy`, yang tidak dimiliki role Editor).
   - **Artifact Registry Writer** (`roles/artifactregistry.writer`) — push image.
-- **Console:** **IAM & Admin → Service Accounts** → `atlas-api-sa` → **Permissions** → **Grant access** →
+  - Alternatif lebih cepat: **Cloud Build → Permissions** → ubah Status kedua role itu ke **Enabled**. Kalau muncul
+    tawaran memberi *Service Account User* ke **semua** SA di project, pilih **Skip** — terlalu luas; berikan per SA
+    seperti di bawah.
+- **Console:** **IAM & Admin → Service Accounts** → `atlas-api-sa` → **Principals with access** → **Grant access** →
   principal Compute default SA → **Service Account User** (`roles/iam.serviceAccountUser`). Ulangi untuk
   `atlas-worker-sa`.
 - **Kenapa Service Account User?** Saat `gcloud run deploy --service-account=atlas-api-sa…`, si deployer
@@ -211,7 +214,7 @@ gcloud iam service-accounts add-iam-policy-binding \
 - Catatan: Compute default SA di project ini juga punya role **Editor** (bawaan lama, sangat luas). Untuk tugas ini
   biarkan saja (menghapusnya bisa merusak build: log, bucket staging `atlas-liver-cloud_cloudbuild`). Di laporan
   bisa disebut sebagai *trade-off*/perbaikan berikutnya: SA build khusus tanpa Editor.
-- **Cek:** **IAM** → cari `compute@developer` → role Cloud Run Admin & Artifact Registry Writer ada. Tab Permissions
+- **Cek:** **IAM** → cari `compute@developer` → role Cloud Run Admin & Artifact Registry Writer ada. Tab Principals with access
   di `atlas-api-sa` dan `atlas-worker-sa` menampilkan Compute default SA sebagai Service Account User.
 
 <details><summary>gcloud setara</summary>
