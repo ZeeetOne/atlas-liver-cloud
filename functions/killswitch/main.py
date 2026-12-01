@@ -18,7 +18,10 @@ logger = logging.getLogger(__name__)
 def _get_firestore():
     from google.cloud import firestore
 
-    return firestore.Client(project=os.environ["GCP_PROJECT"])
+    return firestore.Client(
+        project=os.environ["GCP_PROJECT"],
+        database=os.environ.get("FIRESTORE_DATABASE", "(default)"),
+    )
 
 
 def _get_subscriber():

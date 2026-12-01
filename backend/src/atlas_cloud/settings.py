@@ -12,6 +12,7 @@ class Settings(BaseSettings):
 
     gcp_project: str
     gcs_bucket: str
+    firestore_database: str = "(default)"
     model_gcs_uri: str = ""
     daily_job_quota: int = 10
     max_active_jobs: int = 4
