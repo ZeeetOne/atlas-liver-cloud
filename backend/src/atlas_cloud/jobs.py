@@ -143,11 +143,16 @@ class InMemoryJobStore:
 
 
 class FirestoreJobStore:
-    def __init__(self, project: str, now: Callable[[], datetime] = _utcnow) -> None:
+    def __init__(
+        self,
+        project: str,
+        database: str = "(default)",
+        now: Callable[[], datetime] = _utcnow,
+    ) -> None:
         from google.cloud import firestore
 
         self._fs = firestore
-        self._db = firestore.Client(project=project)
+        self._db = firestore.Client(project=project, database=database)
         self._now = now
 
     @property

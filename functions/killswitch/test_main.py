@@ -85,3 +85,17 @@ def test_missing_env_logs_and_returns(clients, monkeypatch):
     main.killswitch(make_event({"costAmount": 90000, "budgetAmount": 85000}))
     doc.set.assert_not_called()
     sub.modify_push_config.assert_not_called()
+
+
+def test_firestore_client_uses_database_env(monkeypatch):
+    from google.cloud import firestore
+
+    seen = {}
+    monkeypatch.setattr(firestore, "Client", lambda **kw: seen.update(kw))
+    monkeypatch.setenv("GCP_PROJECT", "p")
+    monkeypatch.delenv("FIRESTORE_DATABASE", raising=False)
+    main._get_firestore()
+    assert seen == {"project": "p", "database": "(default)"}
+    monkeypatch.setenv("FIRESTORE_DATABASE", "atlas-db")
+    main._get_firestore()
+    assert seen == {"project": "p", "database": "atlas-db"}

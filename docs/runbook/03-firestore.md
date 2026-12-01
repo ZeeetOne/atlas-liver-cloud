@@ -1,4 +1,4 @@
-# 03 — Firestore: database, composite index, TTL
+# 03 — Firestore: database `atlas-db`, composite index, TTL
 
 Firestore menyimpan status job. Koleksi yang dipakai kode (`backend/src/atlas_cloud/jobs.py`):
 
@@ -8,36 +8,34 @@ Firestore menyimpan status job. Koleksi yang dipakai kode (`backend/src/atlas_cl
 | `counters/{YYYY-MM-DD}` | `count` — kuota harian (tanggal UTC) |
 | `config/service` | `paused` (bool), `paused_at`, `reason` — saklar kill switch |
 
-Koleksi dibuat otomatis saat dokumen pertama ditulis; yang perlu kita buat hanya **database**, **index**, dan **TTL**.
+Koleksi dibuat otomatis saat dokumen pertama ditulis; yang perlu kita siapkan hanya **index** dan **TTL** (database `atlas-db` sudah ada).
 
-## Langkah 3.1 — Buat database `(default)`
+## Langkah 3.1 — Pakai database `atlas-db` yang sudah ada
 
-> Di project sudah ada database bernama **`atlas-db`** (dari percobaan lama). Kode memakai
-> `firestore.Client(project=...)` tanpa nama database → otomatis ke database **`(default)`**. Jadi kita buat
-> `(default)`; `atlas-db` tidak dipakai (boleh dihapus di file 11).
+> Di project sudah ada database bernama **`atlas-db`** (Native mode, `europe-west9`). Kode **tidak** memakai
+> `(default)`: nama database dibaca dari env var `FIRESTORE_DATABASE` (diisi `atlas-db` oleh `cloudbuild.yaml`
+> dan di kill switch). Jadi **tidak ada database yang perlu dibuat**; kita hanya memastikannya sesuai.
 
-- **Console:** ☰ → **Firestore** → **Create database** (kalau langsung masuk ke `atlas-db`, kembali ke daftar
-  database lalu **Create database**).
-- **Isian:**
-  - *Database ID*: **`(default)`** (cek: Console mungkin mengisi default ini otomatis atau menyediakan pilihan
-    "(default)"; pastikan bukan nama lain).
-  - *Mode / Edition*: **Native mode** (bukan Datastore mode). Kalau ada pilihan edisi, pilih **Standard**
-    (cek: Console baru menampilkan "Standard edition" vs "Enterprise edition").
-  - *Location type*: **Region** → **`europe-west9` (Paris)**.
-  - *Secure rules*: pilih **Production rules / restrictive** (deny semua akses client). Kita tidak memakai SDK
-    Firestore dari browser; backend memakai IAM SA yang tidak terpengaruh security rules.
-- **Kenapa?**
-  - **Native mode** = mode dokumen + transaksi + real-time; kode memakai transaksi untuk *claim* job dan counter.
-  - **Lokasi tidak bisa diubah** setelah dibuat. Satu region dengan Cloud Run → latensi rendah dan data tetap di EU.
-  - Security rules hanya mengatur akses dari client SDK (browser/mobile); server dengan IAM melewatinya.
-- **Cek:** daftar database menampilkan `(default)` · Native · `europe-west9`.
+- **Console:** ☰ → **Firestore** → di bagian atas ada *database selector* (dropdown nama database) → pilih
+  **`atlas-db`**.
+- **Cek:** `atlas-db` ada di daftar · *Mode* **Native** · *Location* **`europe-west9`**. Kalau salah satunya
+  berbeda (mis. Datastore mode atau region lain), jangan dipakai: lokasi dan mode tidak bisa diubah, jadi buat
+  database baru dengan nama lain dan ubah substitution `_FIRESTORE_DB` di `cloudbuild.yaml` serta
+  `FIRESTORE_DATABASE` di kill switch.
+- **Kenapa database bernama (`atlas-db`), bukan `(default)`?**
+  - Database ini sudah kamu buat; memakainya lebih sederhana daripada membuat database kedua. Firestore
+    mendukung banyak database per project, dan `FIRESTORE_DATABASE` membuat nama itu bisa diganti tanpa ubah kode.
+  - Catatan biaya: free tier Firestore (kuota baca/tulis/storage harian gratis) kemungkinan hanya berlaku untuk
+    database `(default)` (cek di halaman Firestore pricing). Untuk skala demo kita (kuota 10 job/hari) biayanya
+    tetap sangat kecil, tapi cek angkanya di laporan biaya.
+  - Satu hal tidak berubah: **IAM `roles/datastore.user` di level project (file 02) berlaku untuk semua database**
+    di project, termasuk `atlas-db`; tidak perlu role tambahan.
 
 <details><summary>gcloud setara</summary>
 
 ```bash
-gcloud firestore databases create --database="(default)" \
-  --location=$REGION --type=firestore-native
 gcloud firestore databases list
+gcloud firestore databases describe --database=atlas-db   # cek type=FIRESTORE_NATIVE, locationId=europe-west9
 ```
 </details>
 
@@ -49,7 +47,7 @@ Sweeper (`/internal/sweep`) menjalankan tiga query:
 Firestore otomatis membuat index satu field, tapi **kombinasi equality + range pada dua field berbeda butuh composite
 index**; tanpa index, query gagal dengan error `FAILED_PRECONDITION: The query requires an index`.
 
-- **Console:** **Firestore** → database `(default)` → **Indexes** → tab **Composite** → **Create index**
+- **Console:** **Firestore** → pilih database **`atlas-db`** di selector → **Indexes** → tab **Composite** → **Create index**
   (cek: kadang tombolnya "Add index").
 - **Isian index 1:**
   - *Collection ID*: `jobs`
@@ -65,19 +63,21 @@ index**; tanpa index, query gagal dengan error `FAILED_PRECONDITION: The query r
 <details><summary>gcloud setara</summary>
 
 ```bash
-gcloud firestore indexes composite create --collection-group=jobs --query-scope=COLLECTION \
+gcloud firestore indexes composite create --database=atlas-db \
+  --collection-group=jobs --query-scope=COLLECTION \
   --field-config=field-path=status,order=ascending \
   --field-config=field-path=started_at,order=ascending
-gcloud firestore indexes composite create --collection-group=jobs --query-scope=COLLECTION \
+gcloud firestore indexes composite create --database=atlas-db \
+  --collection-group=jobs --query-scope=COLLECTION \
   --field-config=field-path=status,order=ascending \
   --field-config=field-path=created_at,order=ascending
-gcloud firestore indexes composite list
+gcloud firestore indexes composite list --database=atlas-db
 ```
 </details>
 
 ## Langkah 3.3 — TTL policy pada `expire_at`
 
-- **Console:** **Firestore** → database `(default)` → **Time-to-live (TTL)** (menu kiri) → **Create policy**.
+- **Console:** **Firestore** → database **`atlas-db`** → **Time-to-live (TTL)** (menu kiri) → **Create policy**.
 - **Isian:** *Collection group*: `jobs` · *Timestamp field*: `expire_at`.
 - **Kenapa?** API mengisi `expire_at = created_at + 7 hari`. Firestore menghapus dokumen yang `expire_at`-nya lewat
   secara otomatis dan gratis (tanpa cron). Ini selaras dengan lifecycle bucket 7 hari (05.3, dengan versioning & soft delete
@@ -88,8 +88,9 @@ gcloud firestore indexes composite list
 <details><summary>gcloud setara</summary>
 
 ```bash
-gcloud firestore fields ttls update expire_at --collection-group=jobs --enable-ttl
-gcloud firestore fields ttls list
+gcloud firestore fields ttls update expire_at --database=atlas-db \
+  --collection-group=jobs --enable-ttl
+gcloud firestore fields ttls list --database=atlas-db
 ```
 </details>
 
@@ -98,6 +99,6 @@ gcloud firestore fields ttls list
 Tidak wajib: kalau dokumen tidak ada, API menganggap `paused = false`. Tapi membuatnya sekarang memudahkan latihan
 resume di file 09.
 
-- **Console:** **Firestore** → `(default)` → **Data** → **+ Start collection** → Collection ID `config` →
+- **Console:** **Firestore** → `atlas-db` → **Data** → **+ Start collection** → Collection ID `config` →
   Document ID `service` → field `paused` tipe **boolean** = `false` → **Save**.
 - **Cek:** dokumen `config/service` tampil dengan `paused: false`.

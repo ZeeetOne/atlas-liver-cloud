@@ -72,7 +72,7 @@ package backend).
   - *Authentication*: **Require authentication** (bukan publik).
   - *Container / Settings*: *Memory* `256 MiB` (cek: minimum yang ditawarkan), *Max instances* `1`,
     *Min instances* `0`.
-  - *Variables*: `GCP_PROJECT` = `atlas-liver-cloud` ·
+  - *Variables*: `GCP_PROJECT` = `atlas-liver-cloud` · `FIRESTORE_DATABASE` = `atlas-db` ·
     `WORKER_SUBSCRIPTION` = `projects/atlas-liver-cloud/subscriptions/atlas-uploads-worker`
   - *Security → Service account* (identitas function saat berjalan): **`atlas-killswitch-sa@…`**
   - **Create** → editor kode terbuka: *Function entry point* = `killswitch`; ganti isi `main.py` dan
@@ -99,7 +99,7 @@ gcloud functions deploy atlas-killswitch --gen2 \
   --service-account=atlas-killswitch-sa@${PROJECT_ID}.iam.gserviceaccount.com \
   --trigger-service-account=atlas-killswitch-sa@${PROJECT_ID}.iam.gserviceaccount.com \
   --memory=256Mi --max-instances=1 \
-  --set-env-vars=GCP_PROJECT=$PROJECT_ID,WORKER_SUBSCRIPTION=projects/$PROJECT_ID/subscriptions/atlas-uploads-worker
+  --set-env-vars=GCP_PROJECT=$PROJECT_ID,FIRESTORE_DATABASE=atlas-db,WORKER_SUBSCRIPTION=projects/$PROJECT_ID/subscriptions/atlas-uploads-worker
 
 gcloud functions add-invoker-policy-binding atlas-killswitch --region=$REGION \
   --member="serviceAccount:atlas-killswitch-sa@${PROJECT_ID}.iam.gserviceaccount.com"
@@ -114,7 +114,7 @@ gcloud functions add-invoker-policy-binding atlas-killswitch --region=$REGION \
 {"budgetDisplayName": "test", "costAmount": 1000, "budgetAmount": 85000, "currencyCode": "IDR"}
 ```
 
-- **Cek:** **Cloud Run → atlas-killswitch → Logs**: ada invocation tanpa error; Firestore `config/service` tidak
+- **Cek:** **Cloud Run → atlas-killswitch → Logs**: ada invocation tanpa error; Firestore (`atlas-db`) `config/service` tidak
   berubah; `curl $API_URL/api/status` → `{"paused":false}`.
 
 ## Langkah 9.4 — Tes kill switch sungguhan (lalu resume di 9.5)
@@ -124,7 +124,7 @@ Latihan ini membuktikan rem bekerja **dan** melatih prosedur resume. Lakukan seb
 - Publish pesan seperti 9.3 tetapi `"costAmount": 90000`.
 - **Cek:**
   - Log function: `service paused: budget exceeded: 90000 >= 85000 IDR`.
-  - **Firestore → config/service**: `paused: true`, `paused_at`, `reason`.
+  - **Firestore → atlas-db → config/service**: `paused: true`, `paused_at`, `reason`.
   - **Pub/Sub → Subscriptions → atlas-uploads-worker**: *Delivery type* sekarang **Pull**.
   - `curl $API_URL/api/status` → `{"paused":true}`; frontend menampilkan banner jeda; `POST /api/jobs` → 503.
 
@@ -139,7 +139,7 @@ gcloud pubsub subscriptions describe atlas-uploads-worker --format='yaml(pushCon
 
 ## Langkah 9.5 — Menyalakan kembali (resume)
 
-1. **Firestore:** **Firestore → (default) → Data → config → service** → klik field `paused` → ubah ke `false` → **Update**.
+1. **Firestore:** **Firestore → atlas-db → Data → config → service** → klik field `paused` → ubah ke `false` → **Update**.
    (Field `paused_at`/`reason` boleh dibiarkan sebagai jejak.)
 2. **Push endpoint:** **Pub/Sub → Subscriptions → atlas-uploads-worker → Edit** →
    *Delivery type* **Push** → *Endpoint URL* `<WORKER_URL>/pubsub/push` → **Enable authentication** ✓ →

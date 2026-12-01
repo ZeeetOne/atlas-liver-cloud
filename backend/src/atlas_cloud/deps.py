@@ -18,6 +18,6 @@ def build_stores(settings: Settings) -> tuple[JobStore, BlobStore]:
     from atlas_cloud.storage import GcsBlobStore
 
     return (
-        FirestoreJobStore(settings.gcp_project),
+        FirestoreJobStore(settings.gcp_project, settings.firestore_database),
         GcsBlobStore(settings.gcp_project, settings.gcs_bucket, settings.signing_sa_email),
     )

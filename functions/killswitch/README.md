@@ -9,6 +9,7 @@ Idempotent: kalau sudah `paused: true`, tidak melakukan apa-apa.
 
 ## Env vars
 - `GCP_PROJECT`
+- `FIRESTORE_DATABASE` — nama database Firestore (default `(default)`; deployment kita: `atlas-db`)
 - `WORKER_SUBSCRIPTION` — path penuh `projects/<project>/subscriptions/<name>`
 
 ## Tes

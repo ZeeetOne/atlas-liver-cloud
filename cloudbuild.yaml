@@ -17,6 +17,7 @@ substitutions:
   _REGION: europe-west9
   _REPO: atlas
   _BUCKET: atlas-liver-kautsar
+  _FIRESTORE_DB: atlas-db
   _ALLOWED_ORIGINS: ""
   _API_SA: atlas-api-sa
   _WORKER_SA: atlas-worker-sa
@@ -70,7 +71,7 @@ steps:
       - -c
       - |
         set -euo pipefail
-        ENVS="^##^GCP_PROJECT=$PROJECT_ID##GCS_BUCKET=${_BUCKET}##SIGNING_SA_EMAIL=${_API_SA}@$PROJECT_ID.iam.gserviceaccount.com##PUSH_AUTH_EMAILS=${_PUSH_SA}@$PROJECT_ID.iam.gserviceaccount.com"
+        ENVS="^##^GCP_PROJECT=$PROJECT_ID##GCS_BUCKET=${_BUCKET}##FIRESTORE_DATABASE=${_FIRESTORE_DB}##SIGNING_SA_EMAIL=${_API_SA}@$PROJECT_ID.iam.gserviceaccount.com##PUSH_AUTH_EMAILS=${_PUSH_SA}@$PROJECT_ID.iam.gserviceaccount.com"
         if [ -n "${_ALLOWED_ORIGINS}" ]; then
           ENVS="$${ENVS}##ALLOWED_ORIGINS=${_ALLOWED_ORIGINS}"
         fi
@@ -90,7 +91,7 @@ steps:
       - -c
       - |
         set -euo pipefail
-        ENVS="^##^GCP_PROJECT=$PROJECT_ID##GCS_BUCKET=${_BUCKET}##MODEL_GCS_URI=gs://${_BUCKET}/models/best.pt##PUSH_AUTH_EMAILS=${_PUSH_SA}@$PROJECT_ID.iam.gserviceaccount.com"
+        ENVS="^##^GCP_PROJECT=$PROJECT_ID##GCS_BUCKET=${_BUCKET}##FIRESTORE_DATABASE=${_FIRESTORE_DB}##MODEL_GCS_URI=gs://${_BUCKET}/models/best.pt##PUSH_AUTH_EMAILS=${_PUSH_SA}@$PROJECT_ID.iam.gserviceaccount.com"
         if [ -n "${_ALLOWED_ORIGINS}" ]; then
           ENVS="$${ENVS}##ALLOWED_ORIGINS=${_ALLOWED_ORIGINS}"
         fi

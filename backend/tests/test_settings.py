@@ -28,3 +28,34 @@ def test_build_stores_fakes():
     s = Settings(gcp_project="p", gcs_bucket="b", use_fakes=True)
     jobs, blobs = build_stores(s)
     assert isinstance(jobs, InMemoryJobStore) and isinstance(blobs, LocalBlobStore)
+
+
+def test_firestore_database_default_and_override(monkeypatch):
+    monkeypatch.setenv("GCP_PROJECT", "p")
+    monkeypatch.setenv("GCS_BUCKET", "b")
+    monkeypatch.delenv("FIRESTORE_DATABASE", raising=False)
+    assert Settings(_env_file=None).firestore_database == "(default)"
+    monkeypatch.setenv("FIRESTORE_DATABASE", "atlas-db")
+    assert Settings(_env_file=None).firestore_database == "atlas-db"
+
+
+def test_build_stores_passes_firestore_database(monkeypatch):
+    import google.cloud.firestore as fs
+
+    from atlas_cloud import storage
+
+    seen = {}
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            seen.update(kwargs)
+
+    class FakeGcs:
+        def __init__(self, *args, **kwargs):
+            pass
+
+    monkeypatch.setattr(fs, "Client", FakeClient)
+    monkeypatch.setattr(storage, "GcsBlobStore", FakeGcs)
+    s = Settings(gcp_project="p", gcs_bucket="b", firestore_database="atlas-db")
+    build_stores(s)
+    assert seen == {"project": "p", "database": "atlas-db"}
