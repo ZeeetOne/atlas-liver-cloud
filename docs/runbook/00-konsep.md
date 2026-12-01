@@ -38,7 +38,7 @@ ini.
 | **Cloud Run** | `atlas-api` | API publik ringan (tanpa PyTorch): buat job, beri signed URL, baca status. Juga endpoint internal `/internal/dlq` & `/internal/sweep`. |
 | **Cloud Run** | `atlas-worker` | Mesin inference (PyTorch CPU, 4 vCPU/16 GiB). **Privat**: hanya bisa dipanggil Pub/Sub. Model `best.pt` di-download dari bucket saat container start. |
 | **Cloud Storage** | `atlas-liver-kautsar` | `models/best.pt` (bobot model), `uploads/{job_id}/…` (MRI user), `results/{job_id}/mask.nii.gz` (hasil). |
-| **Firestore** | database `(default)` | Status job (`jobs/{job_id}`), counter kuota harian (`counters/{YYYY-MM-DD}`), saklar pause (`config/service`). |
+| **Firestore** | database `atlas-db` (nama dari env `FIRESTORE_DATABASE`) | Status job (`jobs/{job_id}`), counter kuota harian (`counters/{YYYY-MM-DD}`), saklar pause (`config/service`). |
 | **Pub/Sub** | `atlas-uploads`, `atlas-uploads-dlq`, `atlas-budget` | Antrean event: "file selesai diupload" → worker; pesan gagal → DLQ; notifikasi budget → kill switch. |
 | **Cloud Scheduler** | `atlas-sweep` | Cron tiap 10 menit memanggil `/internal/sweep` untuk menandai job macet sebagai `failed`. |
 | **Cloud Build** | `cloudbuild.yaml` | CI/CD: test → build 2 image Docker → push → deploy Cloud Run. |

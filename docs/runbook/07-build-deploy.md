@@ -16,10 +16,10 @@ Apa yang dilakukan [`cloudbuild.yaml`](../../cloudbuild.yaml):
 3. Push keduanya ke `europe-west9-docker.pkg.dev/atlas-liver-cloud/atlas/`.
 4. `gcloud run deploy`:
    - `atlas-api`: SA `atlas-api-sa`, **publik** (`--allow-unauthenticated`), 1 vCPU / 512Mi, max 3 instance,
-     env `GCP_PROJECT`, `GCS_BUCKET`, `SIGNING_SA_EMAIL`, `PUSH_AUTH_EMAILS` (+ `ALLOWED_ORIGINS` jika diisi).
+     env `GCP_PROJECT`, `GCS_BUCKET`, `FIRESTORE_DATABASE`, `SIGNING_SA_EMAIL`, `PUSH_AUTH_EMAILS` (+ `ALLOWED_ORIGINS` jika diisi).
    - `atlas-worker`: SA `atlas-worker-sa`, **privat** (`--no-allow-unauthenticated`), 4 vCPU / 16Gi,
-     concurrency 1, min 0 / max 2 instance, timeout 900 s, env `GCP_PROJECT`, `GCS_BUCKET`, `MODEL_GCS_URI`,
-     `PUSH_AUTH_EMAILS`.
+     concurrency 1, min 0 / max 2 instance, timeout 900 s, env `GCP_PROJECT`, `GCS_BUCKET`, `FIRESTORE_DATABASE`,
+     `MODEL_GCS_URI`, `PUSH_AUTH_EMAILS`.
    - Deploy memakai `--update-env-vars` → env var yang kita tambahkan manual (mis. `PUSH_AUTH_AUDIENCE`) **tetap ada**
      saat build berikutnya.
 
@@ -126,13 +126,13 @@ deploy → diisi manual sekali; build berikutnya mempertahankannya.
 - **Console:** **Cloud Run** → `atlas-worker` → **Edit & deploy new revision** → tab container → **Variables &
   Secrets** → **+ Add variable**:
   - `PUSH_AUTH_AUDIENCE` = URL worker (dari 7.2)
-  - Pastikan variabel dari build ada: `GCP_PROJECT`, `GCS_BUCKET`, `MODEL_GCS_URI`, `PUSH_AUTH_EMAILS`.
+  - Pastikan variabel dari build ada: `GCP_PROJECT`, `GCS_BUCKET`, `FIRESTORE_DATABASE` (= `atlas-db`), `MODEL_GCS_URI`, `PUSH_AUTH_EMAILS`.
   - Jangan ubah setting lain → **Deploy**.
 - **Console:** `atlas-api` → **Edit & deploy new revision** → **Variables & Secrets**:
   - `PUSH_AUTH_AUDIENCE` = URL api
   - `ALLOWED_ORIGINS` = `https://atlas-liver-cloud.web.app,https://atlas-liver-cloud.firebaseapp.com`
     (sudah ada kalau substitution `_ALLOWED_ORIGINS` diisi di 7.1)
-  - Pastikan ada `GCP_PROJECT`, `GCS_BUCKET`, `SIGNING_SA_EMAIL`, `PUSH_AUTH_EMAILS` → **Deploy**.
+  - Pastikan ada `GCP_PROJECT`, `GCS_BUCKET`, `FIRESTORE_DATABASE` (= `atlas-db`), `SIGNING_SA_EMAIL`, `PUSH_AUTH_EMAILS` → **Deploy**.
 - **Kenapa `ALLOWED_ORIGINS`?** Jika frontend memanggil API lewat rewrite Firebase (file 10), browser melihatnya
   sebagai origin yang sama sehingga CORS API tidak dipakai. Tapi kalau fallback memanggil URL Cloud Run langsung,
   API harus mengizinkan origin Firebase. Mengisinya sekarang = aman untuk dua skenario.

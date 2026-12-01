@@ -88,7 +88,7 @@ gcloud artifacts repositories delete atlas-repo --location=$REGION --quiet
 | C1. Upload & hasil | Tidak perlu apa-apa: lifecycle menghapusnya permanen setelah ±7 hari (asal 05.2 sudah dijalankan; kalau versioning/soft delete masih ON, sisa versi bisa bertahan lebih lama). Kalau mau segera: Cloud Storage → bucket → folder `uploads/`, `results/` → **Delete** (Console menghapus versi live; cek tab versi/soft-deleted object bila versioning pernah ON) | Data medis: lebih cepat dihapus lebih baik. Object yang sudah masuk soft delete tetap ditahan sampai masanya habis |
 | C2. Model `models/best.pt` | **Simpan** kalau mungkin dipakai lagi (biaya ±beberapa ratus MB, sangat kecil). Hapus hanya bila yakin; sumber asli ada di Google Drive | |
 | C3. Notification bucket | Cloud Shell: lihat blok di bawah | Tidak ada di Console |
-| C4. Firestore | Dokumen `jobs` terhapus sendiri oleh TTL. Database `(default)` dan `atlas-db` (lama, tidak dipakai): Firestore → pilih database → **Delete database** | Penghapusan database permanen |
+| C4. Firestore | Dokumen `jobs` terhapus sendiri oleh TTL. Database `atlas-db` (dipakai aplikasi): Firestore → pilih `atlas-db` → **Delete database**. Jangan hapus sebelum demo/laporan selesai | **Permanen, tidak bisa dibatalkan**: semua job, counter, dan `config/service` hilang; index & TTL harus dibuat ulang (file 03) |
 | C5. Bucket seluruhnya | Cloud Storage → centang bucket → **Delete** | **Permanen** (kalau soft delete masih aktif, bucket bisa dipulihkan selama masa itu); hapus hanya bila semua isi tidak dibutuhkan |
 | C6. Service account | IAM & Admin → Service Accounts → hapus `atlas-*-sa`, `atlas-pubsub-invoker`, `atlas-run-sa` (lama) | SA yang dihapus bisa di-*undelete* dalam 30 hari (cek) |
 
@@ -100,6 +100,7 @@ gcloud storage buckets notifications delete gs://$BUCKET      # hapus semua konf
 # --all-versions: ikut hapus versi noncurrent (sisa masa versioning ON). Object yang sudah di soft delete
 # tetap ditahan sampai retensinya habis (lihat: gcloud storage ls --soft-deleted gs://$BUCKET/**)
 gcloud storage rm -r --all-versions gs://$BUCKET/uploads/ gs://$BUCKET/results/
+# IRREVERSIBLE: menghapus seluruh database atlas-db beserta datanya. Jalankan hanya bila yakin.
 gcloud firestore databases delete --database=atlas-db
 ```
 </details>

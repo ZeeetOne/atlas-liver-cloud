@@ -49,7 +49,7 @@ mask + status ke Cloud Storage dan Firestore, sementara browser polling statusny
 | **Cloud Run** (`atlas-api`, `atlas-worker`) | Serverless dan scale-to-zero: API ringan (tanpa PyTorch) terpisah dari worker inference (CPU 4 vCPU / 16 GiB, privat). |
 | **Cloud Storage** | Menyimpan model, upload, dan hasil mask. Upload langsung dari browser (signed URL) agar tidak melewati API; lifecycle menghapus data otomatis. |
 | **Pub/Sub** | Memisahkan upload dari inference: antrean, retry dengan backoff, dan dead-letter topic untuk pesan gagal. |
-| **Firestore** | Status job (`jobs`), kuota harian (`counters`), dan saklar pause (`config`); transaksi mencegah job diproses dua kali. |
+| **Firestore** | Database `atlas-db` (env `FIRESTORE_DATABASE`). Status job (`jobs`), kuota harian (`counters`), dan saklar pause (`config`); transaksi mencegah job diproses dua kali. |
 | **Cloud Scheduler** | Sweeper berkala yang menandai job macet sebagai `failed`. |
 | **Cloud Build + Artifact Registry** | CI/CD: test, build image Docker, deploy ke Cloud Run. |
 | **Budget + Pub/Sub + Cloud Run functions** | Kill switch biaya: saat budget tercapai, layanan di-pause (reversible). |

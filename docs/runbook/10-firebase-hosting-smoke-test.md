@@ -88,7 +88,7 @@ Buka beberapa tab Console sekalian: Firestore Data, Cloud Run `atlas-worker` →
 |---|---|---|
 | 1 | Buka `https://atlas-liver-cloud.web.app`, DevTools (F12) → Network & Console | Halaman upload tampil, disclaimer "Bukan untuk diagnosis klinis" terlihat, tidak ada error |
 | 2 | Upload `im4.nii.gz` | Network: `POST /api/jobs` 201 → `PUT https://storage.googleapis.com/...` 200 (tanpa error CORS) → `POST /api/jobs/<id>/uploaded` 200. Browser pindah ke `/jobs/<id>` |
-| 3 | **Firestore → Data → jobs → `<id>`** | `status`: `awaiting_upload` → `queued` → `running` (field `stage`: `downloading` → `preprocessing` → `inference` (dengan `progress`) → `postprocessing` → `uploading`) → **`done`**, `summary` terisi |
+| 3 | **Firestore → `atlas-db` → Data → jobs → `<id>`** | `status`: `awaiting_upload` → `queued` → `running` (field `stage`: `downloading` → `preprocessing` → `inference` (dengan `progress`) → `postprocessing` → `uploading`) → **`done`**, `summary` terisi |
 | 4 | **Cloud Storage → atlas-liver-kautsar** | `uploads/<id>/input.nii.gz` lalu `results/<id>/mask.nii.gz` |
 | 5 | **Cloud Run → atlas-worker → Logs** | (cold start) `model loaded arch=... epoch=...`, lalu `job_id=<id> stage=...` untuk tiap stage, lalu `job_id=<id> done`; request `POST /pubsub/push` status **204** |
 | 6 | **Pub/Sub → Subscriptions → atlas-uploads-worker → Metrics** | *Unacked messages* kembali ke 0 |
@@ -100,7 +100,7 @@ Buka beberapa tab Console sekalian: Firestore Data, Cloud Run `atlas-worker` →
 ### Cek Firestore setelah job nyata pertama
 
 Aplikasi memakai `FirestoreJobStore` dan belum diuji otomatis terhadap Firestore sungguhan, jadi periksa
-manual di **Firestore → Data** setelah job pertama selesai:
+manual di **Firestore → (pilih database `atlas-db`) → Data** setelah job pertama selesai:
 
 - [ ] `jobs/<id>`: field `status`, `stage`, `progress`, `filename`, `size_bytes`, `input_path`, `mask_path`
   (`results/<id>/mask.nii.gz`), `summary` (liver_ml, tumor_ml, tumor_burden_pct), `model_epoch`,
