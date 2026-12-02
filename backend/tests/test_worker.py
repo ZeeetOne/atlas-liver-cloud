@@ -230,3 +230,69 @@ def test_end_to_end_with_real_pipeline(tmp_path):
     mask = sitk.ReadImage(str(blobs.root / "results/j1/mask.nii.gz"))
     assert mask.GetSize() == img.GetSize()
     assert mask.GetPixelID() == sitk.sitkUInt8
+
+
+def test_torch_threads_explicit_setting_wins(monkeypatch):
+    from atlas_worker import main as worker_main
+
+    monkeypatch.setattr(worker_main, "_affinity_count", lambda: 8)
+    monkeypatch.setattr(worker_main, "_cgroup_cpu_limit", lambda: 2)
+    assert worker_main.torch_threads(4) == 4
+
+
+def test_torch_threads_auto_respects_cgroup_quota(monkeypatch):
+    from atlas_worker import main as worker_main
+
+    monkeypatch.setattr(worker_main, "_affinity_count", lambda: 8)
+    monkeypatch.setattr(worker_main, "_cgroup_cpu_limit", lambda: 4)
+    assert worker_main.torch_threads(0) == 4
+
+
+def test_torch_threads_auto_without_quota_uses_affinity(monkeypatch):
+    from atlas_worker import main as worker_main
+
+    monkeypatch.setattr(worker_main, "_affinity_count", lambda: 6)
+    monkeypatch.setattr(worker_main, "_cgroup_cpu_limit", lambda: None)
+    assert worker_main.torch_threads(0) == 6
+
+
+@pytest.mark.parametrize(
+    ("cpu_max", "expected"),
+    [("400000 100000\n", 4), ("150000 100000\n", 2), ("max 100000\n", None), ("garbage", None)],
+)
+def test_cgroup_v2_cpu_max_parsing(tmp_path, cpu_max, expected):
+    from atlas_worker import main as worker_main
+
+    (tmp_path / "cpu.max").write_text(cpu_max)
+    assert worker_main._cgroup_cpu_limit(root=tmp_path) == expected
+
+
+def test_cgroup_v1_quota_parsing(tmp_path):
+    from atlas_worker import main as worker_main
+
+    (tmp_path / "cpu").mkdir()
+    (tmp_path / "cpu" / "cpu.cfs_quota_us").write_text("400000\n")
+    (tmp_path / "cpu" / "cpu.cfs_period_us").write_text("100000\n")
+    assert worker_main._cgroup_cpu_limit(root=tmp_path) == 4
+    (tmp_path / "cpu" / "cpu.cfs_quota_us").write_text("-1\n")
+    assert worker_main._cgroup_cpu_limit(root=tmp_path) is None
+
+
+def test_cgroup_missing_files(tmp_path):
+    from atlas_worker import main as worker_main
+
+    assert worker_main._cgroup_cpu_limit(root=tmp_path) is None
+
+
+def test_cgroup_v2_zero_period_is_unlimited(tmp_path):
+    from atlas_worker import main as worker_main
+
+    (tmp_path / "cpu.max").write_text("400000 0\n")
+    assert worker_main._cgroup_cpu_limit(root=tmp_path) is None
+
+
+def test_worker_threads_rejects_negative():
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        Settings(gcp_project="p", gcs_bucket="b", worker_threads=-1)

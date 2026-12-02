@@ -31,3 +31,6 @@ models/
 node_modules/
 dist/
 frontend/dev-data/
+
+# Firebase CLI deploy cache
+.firebase/

@@ -91,7 +91,7 @@ steps:
       - -c
       - |
         set -euo pipefail
-        ENVS="^##^GCP_PROJECT=$PROJECT_ID##GCS_BUCKET=${_BUCKET}##FIRESTORE_DATABASE=${_FIRESTORE_DB}##MODEL_GCS_URI=gs://${_BUCKET}/models/best.pt##PUSH_AUTH_EMAILS=${_PUSH_SA}@$PROJECT_ID.iam.gserviceaccount.com"
+        ENVS="^##^GCP_PROJECT=$PROJECT_ID##GCS_BUCKET=${_BUCKET}##FIRESTORE_DATABASE=${_FIRESTORE_DB}##MODEL_GCS_URI=gs://${_BUCKET}/models/best.pt##PUSH_AUTH_EMAILS=${_PUSH_SA}@$PROJECT_ID.iam.gserviceaccount.com##WORKER_THREADS=4"
         if [ -n "${_ALLOWED_ORIGINS}" ]; then
           ENVS="$${ENVS}##ALLOWED_ORIGINS=${_ALLOWED_ORIGINS}"
         fi
@@ -100,7 +100,7 @@ steps:
           --region=${_REGION} \
           --service-account=${_WORKER_SA}@$PROJECT_ID.iam.gserviceaccount.com \
           --no-allow-unauthenticated \
-          --cpu=4 --memory=16Gi --concurrency=1 \
+          --cpu=4 --memory=16Gi --concurrency=1 --execution-environment=gen2 \
           --max-instances=2 --min-instances=0 --timeout=900 \
           --update-env-vars="$${ENVS}"
     waitFor: [push-worker]
