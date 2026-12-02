@@ -16,6 +16,9 @@ Requested by the user:
    The user chose A + B and handed the how to us.
 4. A page showing the trained model: training results and the dataset that was used
    (local copy: `C:\Users\daffa\Downloads\atlas-train-dataset-1.0.1\atlas-train-dataset-1.0.1`).
+5. An example inference inside the app, so a reviewer can see what the app does without uploading
+   or waiting. The user chose to keep the example files in the private bucket (prefix `examples/`)
+   rather than as public static files.
 
 ## Goals
 
@@ -29,6 +32,11 @@ Requested by the user:
 - All user-visible text is English, both frontend and backend error messages.
 - The job page says whether the uploaded file is a case the model saw in training, a held-out case,
   or unknown. That way a demo on a training case (e.g. im7) is not mistaken for generalisation.
+- An `/example` page opens instantly and shows a full recorded result for im4:
+  - viewer with segmentation/uncertainty overlay;
+  - summary;
+  - the recorded processing breakdown with step explanations;
+  - downloads, including the sample input, so a reviewer can upload it and watch the live pipeline.
 
 ## Non-goals
 
@@ -253,6 +261,48 @@ Data generation:
     JSON.
 - The JSON records the source of each block (file name, generation date, model epoch).
 
+### Example page (`/example`, linked in the header as "Example")
+
+- **Case.** im4: the reference test file and a case not seen during training.
+- **Bucket objects** (private; outside the 7-day lifecycle rules, which only match `uploads/` and
+  `results/`):
+  - `examples/im4/input.nii.gz`
+  - `examples/im4/mask.nii.gz`
+  - `examples/im4/uncertainty.nii.gz`
+- **Metadata** is non-sensitive and committed as `frontend/src/data/example.json`. It holds the same
+  fields a job view has:
+  - `filename`;
+  - `summary` (with `confidence`), `timings`, `pipeline_info`;
+  - `model_epoch`, `created_at`, `finished_at`;
+  - the source job id.
+
+  It is captured from the public `GET /api/jobs/{id}` response of a real cloud run of im4 after
+  this feature is deployed, so every number shown is a real recorded run.
+- **API.** `GET /api/example` returns `{input_url, mask_url, uncertainty_url}`:
+  - signed GET URLs for the three objects, with download names `im4.nii.gz`, `im4_mask.nii.gz` and
+    `im4_uncertainty.nii.gz`;
+  - object prefix from env `EXAMPLE_PREFIX` (default `examples/im4/`);
+  - returns 404 `example_unavailable` when the input object does not exist, so a missing example
+    never breaks the page;
+  - no rate limit beyond the existing global one, because it only signs URLs.
+- **Frontend.**
+  - The page reuses the job result components (viewer, summary card, processing breakdown,
+    downloads) with the job-shaped data from `example.json` plus the URLs.
+  - A banner says "Recorded example run on <date> (case im4, not seen during training)".
+  - It shows "Download sample input (im4.nii.gz)" with the hint "Upload this file to watch the
+    pipeline run live (~4 min)".
+  - If the API returns 404, the page shows "Example not available yet" and still renders the
+    recorded summary and breakdown.
+  - The upload page has a line "Want to see a result first? View an example →".
+- **IAM, one Console step for the user.**
+  - Grant `atlas-api-sa` the role **Storage Object Viewer** on bucket `atlas-liver-kautsar`.
+  - Add the IAM condition `resource.name.startsWith("projects/_/buckets/atlas-liver-kautsar/objects/examples/")`.
+  - The condition title is `api-examples-read-only`.
+  - The existing `api-uploads-results-only` binding is not changed.
+- **Populating.** The user copies the finished im4 job's objects in Cloud Shell
+  (`gcloud storage cp` from `uploads/<id>/` and `results/<id>/` to `examples/im4/`). The commands go
+  in a runbook step. Claude only verifies, read-only.
+
 ## Verified facts and decisions (from the builder check)
 
 - **Case IDs match.** The dataset uses `imagesTr/imN.nii.gz` and `labelsTr/lbN.nii.gz`. The dataset
@@ -295,6 +345,12 @@ Data generation:
    - the held-out badge;
    - that the summary numbers match the previous run.
 4. Update `docs/notes/cpu-benchmark.md` with the extra time the entropy map adds.
+5. Example:
+   1. The user adds the IAM binding and copies the im4 job objects to `examples/im4/` (runbook
+      step).
+   2. Claude captures `example.json` from that job via the public API and commits it (PR).
+   3. The user redeploys hosting.
+   4. Claude verifies `GET /api/example` returns 200 with three URLs.
 
 ## Left to the builder
 
