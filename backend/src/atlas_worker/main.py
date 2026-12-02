@@ -1,6 +1,7 @@
 """FastAPI app for the inference worker (Pub/Sub push target)."""
 
 import logging
+import math
 import os
 import tempfile
 from collections.abc import Callable
@@ -30,11 +31,43 @@ def _utcnow() -> datetime:
     return datetime.now(UTC)
 
 
-def _cpu_count() -> int:
-    """CPUs this process may use (affinity-aware where available)."""
+def _affinity_count() -> int:
+    """CPUs the scheduler lets this process run on (may be the whole host)."""
     if hasattr(os, "sched_getaffinity"):
         return len(os.sched_getaffinity(0)) or 1
     return os.cpu_count() or 1
+
+
+def _cgroup_cpu_limit(root: Path = Path("/sys/fs/cgroup")) -> int | None:
+    """CPU quota from cgroup v2 `cpu.max` or v1 `cfs_quota_us`, rounded up; None if unlimited."""
+    try:
+        quota, period = (root / "cpu.max").read_text().split()[:2]
+        if quota == "max":
+            return None
+        return max(1, math.ceil(int(quota) / int(period)))
+    except (OSError, ValueError):
+        pass
+    try:
+        quota = int((root / "cpu" / "cpu.cfs_quota_us").read_text())
+        period = int((root / "cpu" / "cpu.cfs_period_us").read_text())
+        if quota <= 0 or period <= 0:
+            return None
+        return max(1, math.ceil(quota / period))
+    except (OSError, ValueError):
+        return None
+
+
+def torch_threads(configured: int) -> int:
+    """Threads for torch: explicit setting, else min(affinity, cgroup quota).
+
+    On Cloud Run, affinity reports host CPUs (e.g. 8 on a 4 vCPU service);
+    oversubscribing torch threads makes CPU inference several times slower.
+    """
+    if configured > 0:
+        return configured
+    affinity = _affinity_count()
+    limit = _cgroup_cpu_limit()
+    return min(affinity, limit) if limit else affinity
 
 
 def require_push_auth(request: Request, authorization: str | None = Header(None)) -> None:
@@ -64,7 +97,7 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if app.state.loaded is None:
-            threads = _cpu_count()
+            threads = torch_threads(settings.worker_threads)
             torch.set_num_threads(threads)
             path = fetch_model(
                 settings.model_gcs_uri, cache_dir=Path(tempfile.gettempdir()) / "atlas-model"

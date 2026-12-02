@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Annotated
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     push_auth_audience: str = ""
     push_auth_emails: Annotated[list[str], NoDecode] = []
     use_fakes: bool = False
+    # Worker only: torch intra-op threads. 0 = auto (min of CPU affinity and cgroup quota).
+    worker_threads: int = Field(default=0, ge=0)
 
     @field_validator("allowed_origins", "push_auth_emails", mode="before")
     @classmethod

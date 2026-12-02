@@ -59,3 +59,12 @@ def test_build_stores_passes_firestore_database(monkeypatch):
     s = Settings(gcp_project="p", gcs_bucket="b", firestore_database="atlas-db")
     build_stores(s)
     assert seen == {"project": "p", "database": "atlas-db"}
+
+
+def test_worker_threads_default_auto_and_override(monkeypatch):
+    monkeypatch.setenv("GCP_PROJECT", "p")
+    monkeypatch.setenv("GCS_BUCKET", "b")
+    monkeypatch.delenv("WORKER_THREADS", raising=False)
+    assert Settings(_env_file=None).worker_threads == 0
+    monkeypatch.setenv("WORKER_THREADS", "4")
+    assert Settings(_env_file=None).worker_threads == 4

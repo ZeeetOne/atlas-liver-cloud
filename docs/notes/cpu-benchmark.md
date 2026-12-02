@@ -17,3 +17,21 @@ Perintah: `uv run python -m atlas_seg.predict im4.nii.gz out.nii.gz --model ../m
 - Peak RAM (RSS proses + child): 2,87 GB
 - Gate 7 menit: lolos (jauh di bawah). Catatan: i5-9300H dengan 4 thread; vCPU Cloud Run bisa berbeda kecepatannya.
 - Regression Dice vs referensi: liver 0.99997, tumor 0.99980.
+
+## Cloud Run (job pertama, 2026-12-02)
+
+`atlas-worker` 4 vCPU / 16Gi, execution environment default, input im4 yang sama:
+
+| Stage | Durasi (s) |
+|---|---|
+| cold start (instance start → model loaded) | ~20 |
+| preprocessing | 5.8 |
+| inference | 486.1 |
+| postprocessing + upload | 2.2 |
+| **Total request push** | **514** |
+
+Inference ~3,4× lebih lambat dari benchmark lokal. Log worker menulis `threads=8`: di Cloud Run
+`sched_getaffinity` melaporkan CPU host, bukan kuota 4 vCPU, sehingga PyTorch memakai 8 thread di 4 vCPU
+(oversubscription). Total 514 s juga mendekati ack deadline Pub/Sub 600 s.
+Perbaikan (#31): jumlah thread dari `WORKER_THREADS` (di-set 4 oleh `cloudbuild.yaml`) atau min(affinity, kuota
+cgroup), plus `--execution-environment=gen2` (CPU lebih cepat). Ukur ulang setelah deploy.
