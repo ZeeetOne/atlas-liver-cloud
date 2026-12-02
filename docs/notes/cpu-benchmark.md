@@ -35,4 +35,23 @@ Inference 486 s untuk volume yang lebih kecil dari im4 (lokal 142 s), jadi selis
 `sched_getaffinity` melaporkan CPU host, bukan kuota 4 vCPU, sehingga PyTorch memakai 8 thread di 4 vCPU
 (oversubscription). Total 514 s juga mendekati ack deadline Pub/Sub 600 s.
 Perbaikan (#31): jumlah thread dari `WORKER_THREADS` (di-set 4 oleh `cloudbuild.yaml`) atau min(affinity, kuota
-cgroup), plus `--execution-environment=gen2` (CPU lebih cepat). Ukur ulang setelah deploy.
+cgroup), plus `--execution-environment=gen2` (CPU lebih cepat).
+
+
+## Cloud Run setelah perbaikan (#32, 2026-12-02)
+
+Revision `atlas-worker-00003` (gen2, `threads=4`), input yang sama (**im7**):
+
+| Stage | Sebelum (`threads=8`) | Sesudah (`threads=4`, gen2) |
+|---|---|---|
+| preprocessing | 5.8 | 5.3 |
+| inference | 486.1 | **244.2** |
+| postprocessing + upload | 2.2 | 1.9 |
+| **Total job (preprocessing → done)** | **494** | **251** |
+
+- Inference ~2× lebih cepat; total jauh di bawah ack deadline Pub/Sub 600 s.
+- Ringkasan hasil identik dengan job sebelumnya (liver 1713.2 mL, tumor 196.06 mL, burden 10.27%).
+- Masih ~1,7× lebih lambat dari lokal (im4 142 s pada i5-9300H, volume lebih besar): vCPU Cloud Run
+  lebih lambat per core dibanding laptop. Opsi berikutnya bila perlu: `--cpu=8` (biaya per detik naik)
+  atau GPU.
+- Catatan: upload yang masuk selama build berjalan tetap diproses revision lama sampai selesai.
