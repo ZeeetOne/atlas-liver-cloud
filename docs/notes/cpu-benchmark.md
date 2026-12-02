@@ -20,7 +20,8 @@ Perintah: `uv run python -m atlas_seg.predict im4.nii.gz out.nii.gz --model ../m
 
 ## Cloud Run (job pertama, 2026-12-02)
 
-`atlas-worker` 4 vCPU / 16Gi, execution environment default, input im4 yang sama:
+`atlas-worker` 4 vCPU / 16Gi, execution environment default. Input **im7** (shape 80x276x352, 10 MB),
+lebih kecil dari im4 di benchmark lokal:
 
 | Stage | Durasi (s) |
 |---|---|
@@ -30,7 +31,7 @@ Perintah: `uv run python -m atlas_seg.predict im4.nii.gz out.nii.gz --model ../m
 | postprocessing + upload | 2.2 |
 | **Total request push** | **514** |
 
-Inference ~3,4× lebih lambat dari benchmark lokal. Log worker menulis `threads=8`: di Cloud Run
+Inference 486 s untuk volume yang lebih kecil dari im4 (lokal 142 s), jadi selisih sebenarnya lebih dari 3,4×. Log worker menulis `threads=8`: di Cloud Run
 `sched_getaffinity` melaporkan CPU host, bukan kuota 4 vCPU, sehingga PyTorch memakai 8 thread di 4 vCPU
 (oversubscription). Total 514 s juga mendekati ack deadline Pub/Sub 600 s.
 Perbaikan (#31): jumlah thread dari `WORKER_THREADS` (di-set 4 oleh `cloudbuild.yaml`) atau min(affinity, kuota
