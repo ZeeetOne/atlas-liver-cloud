@@ -47,8 +47,8 @@ Sweeper (`/internal/sweep`) menjalankan tiga query:
 Firestore otomatis membuat index satu field, tapi **kombinasi equality + range pada dua field berbeda butuh composite
 index**; tanpa index, query gagal dengan error `FAILED_PRECONDITION: The query requires an index`.
 
-- **Console:** **Firestore** → pilih database **`atlas-db`** di selector → **Indexes** → tab **Composite** → **Create index**
-  (cek: kadang tombolnya "Add index").
+- **Console:** **Firestore** → pilih database **`atlas-db`** di selector → **Indexes** → tab **Manual** (dulu *Composite*) → **Create index**.
+  Firestore otomatis menambahkan `__name__` di ujung field index — itu normal.
 - **Isian index 1:**
   - *Collection ID*: `jobs`
   - Field 1: `status` — **Ascending**
@@ -78,7 +78,8 @@ gcloud firestore indexes composite list --database=atlas-db
 ## Langkah 3.3 — TTL policy pada `expire_at`
 
 - **Console:** **Firestore** → database **`atlas-db`** → **Time-to-live (TTL)** (menu kiri) → **Create policy**.
-- **Isian:** *Collection group*: `jobs` · *Timestamp field*: `expire_at`.
+- **Isian:** *Collection group*: `jobs` · *Timestamp field*: `expire_at` · *Expiration offset*: **`0`** (unit bebas).
+  Offset ditambahkan **di atas** `expire_at`, yang sudah berisi `created_at + 7 hari`; offset 7 hari = hapus setelah ~14 hari.
 - **Kenapa?** API mengisi `expire_at = created_at + 7 hari`. Firestore menghapus dokumen yang `expire_at`-nya lewat
   secara otomatis dan gratis (tanpa cron). Ini selaras dengan lifecycle bucket 7 hari (05.3, dengan versioning & soft delete
   dimatikan di 05.2): data MRI dan metadata job hilang dalam waktu yang kira-kira sama → prinsip *data minimization* untuk data medis. Penghapusan TTL tidak instan (umumnya < 24 jam
@@ -99,6 +100,6 @@ gcloud firestore fields ttls list --database=atlas-db
 Tidak wajib: kalau dokumen tidak ada, API menganggap `paused = false`. Tapi membuatnya sekarang memudahkan latihan
 resume di file 09.
 
-- **Console:** **Firestore** → `atlas-db` → **Data** → **+ Start collection** → Collection ID `config` →
+- **Console:** **Firestore** → `atlas-db` → **Firestore Studio** (dulu *Data*) → **+ Start collection** → Collection ID `config` →
   Document ID `service` → field `paused` tipe **boolean** = `false` → **Save**.
 - **Cek:** dokumen `config/service` tampil dengan `paused: false`.
