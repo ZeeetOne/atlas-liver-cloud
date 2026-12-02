@@ -45,7 +45,7 @@ def _cgroup_cpu_limit(root: Path = Path("/sys/fs/cgroup")) -> int | None:
         if quota == "max":
             return None
         return max(1, math.ceil(int(quota) / int(period)))
-    except (OSError, ValueError):
+    except (OSError, ValueError, ZeroDivisionError):
         pass
     try:
         quota = int((root / "cpu" / "cpu.cfs_quota_us").read_text())

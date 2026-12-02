@@ -282,3 +282,17 @@ def test_cgroup_missing_files(tmp_path):
     from atlas_worker import main as worker_main
 
     assert worker_main._cgroup_cpu_limit(root=tmp_path) is None
+
+
+def test_cgroup_v2_zero_period_is_unlimited(tmp_path):
+    from atlas_worker import main as worker_main
+
+    (tmp_path / "cpu.max").write_text("400000 0\n")
+    assert worker_main._cgroup_cpu_limit(root=tmp_path) is None
+
+
+def test_worker_threads_rejects_negative():
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        Settings(gcp_project="p", gcs_bucket="b", worker_threads=-1)
