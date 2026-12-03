@@ -416,6 +416,26 @@ progress { width: 100%; height: 12px; accent-color: var(--accent); }
 .arch-link.skip { stroke-dasharray: 5 4; }
 .arch-head { fill: var(--muted); }
 
+/* ---- Cloud architecture diagram ---- */
+.figure > svg.cloud-diagram { width: 100%; min-width: 760px; height: auto; }
+.cloud-diagram text { font-family: inherit; }
+.cd-box { fill: var(--bg); stroke: var(--fg); stroke-width: 1.2; }
+.cd-box.main { fill: color-mix(in srgb, var(--accent) 7%, var(--bg)); stroke: var(--accent); }
+.cd-box.side { stroke: var(--chart-axis); }
+.cd-label { fill: var(--fg); font-size: 13px; font-weight: 600; }
+.cd-sub { fill: var(--muted); font-size: 11px; }
+.cd-edge { fill: var(--muted); font-size: 11px; font-style: italic; }
+.cd-link { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+.cd-head { fill: var(--muted); }
+.cd-region { fill: none; stroke: var(--accent); stroke-width: 1; stroke-dasharray: 6 4; }
+.cd-region-label { fill: var(--accent); font-size: 12px; font-weight: 600; }
+.cd-lane { fill: var(--muted); font-size: 12px; font-weight: 600; }
+.cd-rule { stroke: var(--rule); stroke-width: 1; }
+.architecture-page > section > :is(p, ol, ul, dl) { max-width: var(--read-width); }
+.architecture-page li { margin-bottom: 0.5em; }
+.architecture-page .data-table { min-width: 640px; }
+.architecture-page .data-table tbody th { font-weight: 600; white-space: nowrap; }
+
 /* ---- Motion ---- */
 @media (prefers-reduced-motion: reduce) {
   *,
