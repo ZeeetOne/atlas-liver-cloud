@@ -7,6 +7,7 @@ import JobResult from "../components/JobResult";
 import type { ResultUrls } from "../components/JobResult";
 import { example, exampleDate } from "../example";
 import type { ExampleRecord } from "../example";
+import { report } from "../report";
 
 const UNAVAILABLE = "Example not available yet";
 
@@ -104,12 +105,16 @@ function RecordedExample({ ex }: { ex: ExampleRecord }) {
         downloadsHint={
           <>
             <p className="muted">
-              im4 is from the ATLAS 2023 dataset (Quinton et al. 2023, CC
-              BY-NC-SA 4.0);{" "}
-              <a href="/model#dataset">
-                see the dataset section on the Model page
+              im4 is from the ATLAS 2023 dataset ({report.dataset.licence});{" "}
+              <Link to="/dataset">see the Dataset page</Link>. Citation:{" "}
+              {report.dataset.citation.text}{" "}
+              <a
+                href={report.dataset.citation.doi}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {report.dataset.citation.doi}
               </a>
-              .
             </p>
             <p className="muted">
               Upload this file to watch the pipeline run live.{" "}
