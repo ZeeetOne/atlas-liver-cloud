@@ -29,6 +29,7 @@ deployment, bukan melatih model: model Res-SE-MAB 3D U-Net yang sudah dilatih di
    │                                                     claim job → inference ─────────────┘
    │                                                     → GCS results/{job_id}/mask.nii.gz
    │ 3. GET /api/jobs/{id} (polling)  ──► status + summary + signed GET URLs
+   │                                  (+ stage_starts: waktu mulai tiap tahap, untuk processing timeline)
    │ 4. NiiVue memuat input + mask langsung dari GCS (signed URL)
 
  Cloud Build ──► Artifact Registry ──► Cloud Run (api, worker)
@@ -68,7 +69,8 @@ backend/
   src/atlas_worker/   FastAPI worker (/pubsub/push) yang menjalankan inference
   tests/              pytest (termasuk regression test terhadap prediksi referensi)
   Dockerfile.api, Dockerfile.worker
-frontend/             React + Vite + NiiVue (upload, status job, viewer, ringkasan, download mask)
+frontend/             React + Vite + NiiVue: enam halaman (Home, Upload, Example, Dataset, Model, Architecture),
+                      processing timeline, viewer, ringkasan, download mask, toggle tema terang/gelap
 functions/killswitch/ Cloud Run function: pause layanan saat budget tercapai
 infra/                contoh env var Cloud Run, CORS & lifecycle bucket
 docs/runbook/         panduan deploy langkah demi langkah via Google Cloud Console
