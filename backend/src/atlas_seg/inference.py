@@ -29,6 +29,21 @@ def window_starts(dim: int, p: int, step: int) -> list[int]:
     return starts
 
 
+def window_axes(
+    shape: tuple[int, ...], patch: tuple[int, int, int], overlap: float = 0.5
+) -> list[list[int]]:
+    """Window starts per axis for a (padded) volume shape, same step as ``sliding_window``."""
+    step = [max(1, int(p * (1 - overlap))) for p in patch]
+    return [window_starts(shape[i], patch[i], step[i]) for i in range(3)]
+
+
+def count_windows(shape: tuple[int, ...], patch: tuple[int, int, int], overlap: float = 0.5) -> int:
+    """Number of sliding-window positions for an unpadded volume shape."""
+    padded = tuple(max(d, p) for d, p in zip(shape, patch))
+    axes = window_axes(padded, patch, overlap)
+    return len(axes[0]) * len(axes[1]) * len(axes[2])
+
+
 @torch.no_grad()
 def sliding_window(
     model: nn.Module,
@@ -43,13 +58,12 @@ def sliding_window(
     orig = vol.shape
     pad = [max(0, p - d) for p, d in zip(patch, orig)]
     padded = np.pad(vol, [(0, q) for q in pad], mode="constant")
-    step = [max(1, int(p * (1 - overlap))) for p in patch]
     weight = gaussian_map(patch)
     acc = np.zeros((n_classes, *padded.shape), np.float32)
     wsum = np.zeros(padded.shape, np.float32)
     use_amp = device.type == "cuda"
 
-    axes = [window_starts(padded.shape[i], patch[i], step[i]) for i in range(3)]
+    axes = window_axes(padded.shape, patch, overlap)
     total = len(axes[0]) * len(axes[1]) * len(axes[2])
     for done, (z, y, x) in enumerate(product(*axes), start=1):
         sl = (slice(z, z + patch[0]), slice(y, y + patch[1]), slice(x, x + patch[2]))

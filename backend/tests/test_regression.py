@@ -13,7 +13,7 @@ def _dice(a: np.ndarray, b: np.ndarray) -> float:
 
 def test_regression_im4(model_path, ref_repo):
     loaded = load_model(model_path, torch.device("cpu"))
-    mask, _ = segment(
+    mask, _, _ = segment(
         ref_repo / "modelling" / "test_data" / "im4.nii.gz", loaded, torch.device("cpu")
     )
     pred = sitk.GetArrayFromImage(mask)

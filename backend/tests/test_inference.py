@@ -1,9 +1,17 @@
 import numpy as np
 import torch
+from scipy.ndimage import zoom
 from torch import nn
 
 from atlas_seg.inference import gaussian_map, sliding_window, window_starts
-from atlas_seg.postprocess import paste, probs_to_labels
+from atlas_seg.postprocess import (
+    _fit,
+    labels_from_probs,
+    paste,
+    probs_to_labels,
+    resample_probs,
+    uncertainty_from_probs,
+)
 
 
 def test_gaussian_map():
@@ -55,3 +63,48 @@ def test_probs_to_labels_and_paste():
     assert full[0, 0, 0] == 0
     assert (full[bbox] == labels).all()
     assert full.sum() == labels.sum()
+
+
+def _old_probs_to_labels(prob: np.ndarray, target_shape: tuple[int, int, int]) -> np.ndarray:
+    """Inline copy of the pre-split algorithm, to pin the label contract."""
+    factors = np.array(target_shape) / np.array(prob.shape[1:])
+    chans = [
+        _fit(zoom(prob[k], factors, order=1, mode="nearest"), target_shape)
+        for k in range(prob.shape[0])
+    ]
+    return np.argmax(np.stack(chans), axis=0).astype(np.uint8)
+
+
+def _random_probs(shape: tuple[int, ...], seed: int = 0) -> np.ndarray:
+    logits = np.random.default_rng(seed).standard_normal(shape).astype(np.float32)
+    e = np.exp(logits)
+    return (e / e.sum(axis=0, keepdims=True)).astype(np.float32)
+
+
+def test_split_matches_probs_to_labels():
+    prob = _random_probs((3, 7, 9, 11))
+    target = (10, 12, 15)
+    resampled = resample_probs(prob, target)
+    assert resampled.shape == (3, *target)
+    assert resampled.dtype == np.float32
+    expected = _old_probs_to_labels(prob, target)
+    np.testing.assert_array_equal(labels_from_probs(resampled), expected)
+    np.testing.assert_array_equal(probs_to_labels(prob, target), expected)
+
+
+def test_uncertainty_bounds():
+    onehot = np.zeros((3, 4, 5, 6), np.float32)
+    onehot[1] = 1
+    unc = uncertainty_from_probs(onehot)
+    assert unc.dtype == np.uint8
+    assert unc.shape == (4, 5, 6)
+    assert (unc == 0).all()
+    uniform = np.full((3, 4, 5, 6), 1 / 3, np.float32)
+    unc = uncertainty_from_probs(uniform)
+    assert unc.dtype == np.uint8
+    assert (unc == 100).all()
+
+
+def test_uncertainty_renormalises():
+    prob = _random_probs((3, 5, 6, 7), seed=1)
+    np.testing.assert_array_equal(uncertainty_from_probs(prob * 0.9), uncertainty_from_probs(prob))
