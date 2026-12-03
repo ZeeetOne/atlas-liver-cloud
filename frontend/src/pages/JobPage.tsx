@@ -32,6 +32,11 @@ function observeStage(prev: Observed, j: JobView): Observed {
 
 export default function JobPage() {
   const { id } = useParams()
+  // Keyed on the id so all job state (job, observed stage starts) resets when navigating between jobs.
+  return <JobDetails key={id} id={id} />
+}
+
+function JobDetails({ id }: { id: string | undefined }) {
   const [job, setJob] = useState<JobView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [observed, setObserved] = useState<Observed>({})
