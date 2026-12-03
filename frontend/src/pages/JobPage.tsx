@@ -3,10 +3,10 @@ import { Link, useParams } from 'react-router-dom'
 import { ApiError, getJob } from '../api'
 import CaseBadge from '../components/CaseBadge'
 import ElapsedTimer from '../components/ElapsedTimer'
+import ResultDownloads from '../components/ResultDownloads'
 import StepList from '../components/StepList'
 import SummaryCard from '../components/SummaryCard'
 import { explainStage } from '../explain'
-import { maskFilename } from '../format'
 import type { JobStage, JobStatus, JobView } from '../api'
 
 const Viewer = lazy(() => import('../components/Viewer'))
@@ -114,18 +114,18 @@ function JobDetails({ id }: { id: string | undefined }) {
               {job.input_url && job.mask_url ? (
                 <>
                   <Suspense fallback={<p>Loading viewer...</p>}>
-                    <Viewer inputUrl={job.input_url} maskUrl={job.mask_url} />
+                    <Viewer
+                      inputUrl={job.input_url}
+                      maskUrl={job.mask_url}
+                      uncertaintyUrl={job.uncertainty_url}
+                    />
                   </Suspense>
                   <SummaryCard summary={job.summary} />
-                  <p>
-                    <a
-                      className="button-link"
-                      href={job.mask_url}
-                      download={maskFilename(job.filename)}
-                    >
-                      Download mask (.nii.gz)
-                    </a>
-                  </p>
+                  <ResultDownloads
+                    filename={job.filename}
+                    maskUrl={job.mask_url}
+                    uncertaintyUrl={job.uncertainty_url}
+                  />
                 </>
               ) : (
                 <p className="error">Results are not available yet. Please reload the page.</p>
