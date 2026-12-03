@@ -222,11 +222,28 @@ def test_get_job_running_vs_done(tmp_path):
     assert body["finished_at"] == "2026-11-30T12:00:00+00:00"
 
 
+def test_get_job_stage_starts_iso(tmp_path):
+    client, jobs, _ = make(tmp_path)
+    jid = create(client).json()["job_id"]
+    assert client.get(f"/api/jobs/{jid}").json()["stage_starts"] is None
+    jobs.update(jid, stage_starts={"downloading": NOW})
+    assert client.get(f"/api/jobs/{jid}").json()["stage_starts"] == {
+        "downloading": "2026-11-30T12:00:00+00:00"
+    }
+
+
 def test_get_job_new_fields_and_uncertainty_url(tmp_path):
     client, jobs, _ = make(tmp_path)
     jid = create(client, filename="My Scan.nii.gz").json()["job_id"]
     body = client.get(f"/api/jobs/{jid}").json()
-    for key in ("started_at", "stage_started_at", "timings", "pipeline_info", "model_epoch"):
+    for key in (
+        "started_at",
+        "stage_started_at",
+        "stage_starts",
+        "timings",
+        "pipeline_info",
+        "model_epoch",
+    ):
         assert key in body and body[key] is None
 
     jobs.update(jid, status=JobStatus.done, mask_path=result_path(jid), summary={}, finished_at=NOW)

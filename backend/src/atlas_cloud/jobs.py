@@ -35,6 +35,7 @@ class Job(BaseModel):
     mask_path: str | None = None
     uncertainty_path: str | None = None
     stage_started_at: datetime | None = None
+    stage_starts: dict[str, datetime] | None = None
     timings: dict[str, float] | None = None
     pipeline_info: dict | None = None
     summary: dict | None = None
@@ -108,7 +109,11 @@ class InMemoryJobStore:
         if job is None or job.status not in CLAIMABLE_STATUSES:
             return None
         self.update(
-            job_id, status=JobStatus.running, attempts=job.attempts + 1, started_at=self._now()
+            job_id,
+            status=JobStatus.running,
+            attempts=job.attempts + 1,
+            started_at=self._now(),
+            stage_starts=None,
         )
         return self.get(job_id)
 
@@ -196,6 +201,7 @@ class FirestoreJobStore:
                     "status": JobStatus.running.value,
                     "attempts": data.get("attempts", 0) + 1,
                     "started_at": now,
+                    "stage_starts": None,
                 },
             )
             return True

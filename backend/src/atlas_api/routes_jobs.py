@@ -146,6 +146,9 @@ def get_job(job_id: str, request: Request) -> dict:
         "finished_at": job.finished_at.isoformat() if job.finished_at else None,
         "started_at": job.started_at.isoformat() if job.started_at else None,
         "stage_started_at": job.stage_started_at.isoformat() if job.stage_started_at else None,
+        "stage_starts": (
+            {k: v.isoformat() for k, v in job.stage_starts.items()} if job.stage_starts else None
+        ),
         "timings": job.timings,
         "pipeline_info": job.pipeline_info,
         "model_epoch": job.model_epoch,
