@@ -27,8 +27,12 @@ export interface DatasetCase {
 
 export interface EvalCase {
   id: string
+  /** Official ATLAS definition: whole liver including tumour (labels 1+2). */
   dice_liver: number
+  /** Tumour (label 2). */
   dice_tumor: number
+  /** Liver parenchyma only (label 1); secondary metric. */
+  dice_liver_parenchyma: number
   tumor_ml_true: number
   tumor_ml_pred: number
 }
@@ -36,12 +40,13 @@ export interface EvalCase {
 export interface Evaluation {
   method: string
   cases: EvalCase[]
-  mean: { dice_liver: number; dice_tumor: number }
-  std: { dice_liver: number; dice_tumor: number }
+  mean: DiceTriple
+  std: DiceTriple
   readme_im4: Record<'baseline' | 'resmab', { liver: number; tumor: number }>
 }
 
 type Range = { min: number; max: number }
+type DiceTriple = { dice_liver: number; dice_tumor: number; dice_liver_parenchyma: number }
 
 export interface ModelReport {
   generated_at: string
@@ -120,34 +125,43 @@ export function histogram(values: number[], width: number, unit = '', fromMin = 
   }))
 }
 
+/** Fraction -> percent with 1 decimal, e.g. 0.9487 -> "94.9%". */
+export function formatPct(v: number): string {
+  return `${(v * 100).toFixed(1)}%`
+}
+
+/** Mean ± std of fractions as percent, e.g. "94.1 ± 2.0%". */
 export function formatMeanStd(mean: number, std: number): string {
-  return `${mean.toFixed(2)} ± ${std.toFixed(2)}`
+  return `${(mean * 100).toFixed(1)} ± ${(std * 100).toFixed(1)}%`
 }
 
 export interface EvalRow {
   id: string
   diceLiver: string
   diceTumor: string
+  diceParenchyma: string
   tumorTrue: string
   tumorPred: string
 }
 
 export function evaluationRows(
   r: ModelReport = report,
-): { cases: EvalRow[]; mean: { diceLiver: string; diceTumor: string } } | null {
+): { cases: EvalRow[]; mean: Pick<EvalRow, 'diceLiver' | 'diceTumor' | 'diceParenchyma'> } | null {
   const e = r.evaluation
   if (!e) return null
   return {
     cases: e.cases.map((c) => ({
       id: c.id,
-      diceLiver: c.dice_liver.toFixed(2),
-      diceTumor: c.dice_tumor.toFixed(2),
+      diceLiver: formatPct(c.dice_liver),
+      diceTumor: formatPct(c.dice_tumor),
+      diceParenchyma: formatPct(c.dice_liver_parenchyma),
       tumorTrue: c.tumor_ml_true.toFixed(1),
       tumorPred: c.tumor_ml_pred.toFixed(1),
     })),
     mean: {
       diceLiver: formatMeanStd(e.mean.dice_liver, e.std.dice_liver),
       diceTumor: formatMeanStd(e.mean.dice_tumor, e.std.dice_tumor),
+      diceParenchyma: formatMeanStd(e.mean.dice_liver_parenchyma, e.std.dice_liver_parenchyma),
     },
   }
 }

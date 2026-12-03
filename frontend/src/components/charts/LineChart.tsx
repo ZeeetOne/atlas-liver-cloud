@@ -89,7 +89,11 @@ export default function LineChart({
           aria-labelledby={`${id}-t ${id}-d`}
           tabIndex={0}
           onPointerMove={onMove}
-          onPointerLeave={() => setHover(null)}
+          onPointerDown={onMove}
+          onPointerLeave={(e) => {
+            // Touch fires pointerleave right after the tap; keep the tapped value visible.
+            if (e.pointerType === 'mouse') setHover(null)
+          }}
           onKeyDown={onKey}
           onBlur={() => setHover(null)}
         >

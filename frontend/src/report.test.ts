@@ -4,6 +4,7 @@ import {
   diceSeries,
   evaluationRows,
   formatMeanStd,
+  formatPct,
   hasBothEmptyTumorCase,
   histogram,
   lossSeries,
@@ -39,11 +40,18 @@ function fixture(evaluation: ModelReport['evaluation']): ModelReport {
 const evaluation = {
   method: 'Our pipeline on full volumes.',
   cases: [
-    { id: 'im4', dice_liver: 0.9512, dice_tumor: 0.5871, tumor_ml_true: 185.827, tumor_ml_pred: 120.4 },
-    { id: 'im16', dice_liver: 0.93, dice_tumor: 0.4, tumor_ml_true: 17.3, tumor_ml_pred: 5.25 },
+    {
+      id: 'im4',
+      dice_liver: 0.9512,
+      dice_tumor: 0.5871,
+      dice_liver_parenchyma: 0.9301,
+      tumor_ml_true: 185.827,
+      tumor_ml_pred: 120.4,
+    },
+    { id: 'im16', dice_liver: 0.93, dice_tumor: 0.4, dice_liver_parenchyma: 0.9, tumor_ml_true: 17.3, tumor_ml_pred: 5.25 },
   ],
-  mean: { dice_liver: 0.9406, dice_tumor: 0.4936 },
-  std: { dice_liver: 0.0106, dice_tumor: 0.0936 },
+  mean: { dice_liver: 0.9406, dice_tumor: 0.4936, dice_liver_parenchyma: 0.915 },
+  std: { dice_liver: 0.0106, dice_tumor: 0.0936, dice_liver_parenchyma: 0.0151 },
   readme_im4: { baseline: { liver: 0.934, tumor: 0.439 }, resmab: { liver: 0.949, tumor: 0.588 } },
 }
 
@@ -83,16 +91,27 @@ describe('evaluationRows', () => {
   it('returns null when evaluation has not been generated', () => {
     expect(evaluationRows(fixture(null))).toBeNull()
   })
-  it('formats per-case rows and the mean ± std row', () => {
+  it('formats per-case rows and the mean ± std row as percent with 1 decimal', () => {
     const rows = evaluationRows(fixture(evaluation))!
     expect(rows.cases).toEqual([
-      { id: 'im4', diceLiver: '0.95', diceTumor: '0.59', tumorTrue: '185.8', tumorPred: '120.4' },
-      { id: 'im16', diceLiver: '0.93', diceTumor: '0.40', tumorTrue: '17.3', tumorPred: '5.3' },
+      {
+        id: 'im4',
+        diceLiver: '95.1%',
+        diceTumor: '58.7%',
+        diceParenchyma: '93.0%',
+        tumorTrue: '185.8',
+        tumorPred: '120.4',
+      },
+      { id: 'im16', diceLiver: '93.0%', diceTumor: '40.0%', diceParenchyma: '90.0%', tumorTrue: '17.3', tumorPred: '5.3' },
     ])
-    expect(rows.mean).toEqual({ diceLiver: '0.94 ± 0.01', diceTumor: '0.49 ± 0.09' })
+    expect(rows.mean).toEqual({ diceLiver: '94.1 ± 1.1%', diceTumor: '49.4 ± 9.4%', diceParenchyma: '91.5 ± 1.5%' })
   })
-  it('formatMeanStd formats like "0.94 ± 0.02"', () => {
-    expect(formatMeanStd(0.9412, 0.0198)).toBe('0.94 ± 0.02')
+  it('formatMeanStd formats percent like "94.1 ± 2.0%"', () => {
+    expect(formatMeanStd(0.9412, 0.0198)).toBe('94.1 ± 2.0%')
+  })
+  it('formatPct uses the same convention as the README table', () => {
+    expect(formatPct(0.949)).toBe('94.9%')
+    expect(formatPct(0.439)).toBe('43.9%')
   })
 })
 

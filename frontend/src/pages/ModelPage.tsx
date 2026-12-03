@@ -6,6 +6,7 @@ import {
   countsToBars,
   diceSeries,
   evaluationRows,
+  formatPct,
   hasBothEmptyTumorCase,
   histogram,
   lossSeries,
@@ -26,10 +27,6 @@ const CONFIG_ROWS: [key: string, label: string][] = [
 
 function formatValue(v: unknown): string {
   return Array.isArray(v) ? v.join('×') : String(v)
-}
-
-function pct(v: number): string {
-  return `${(v * 100).toFixed(1)}%`
 }
 
 function ConfigRow({ label, item }: { label: string; item?: ConfigItem }) {
@@ -177,7 +174,8 @@ export default function ModelPage() {
         <p className="note">
           These are <strong>patch-level validation Dice</strong> scores from the training log: Dice pooled over
           48×192×224 patches sampled (fixed seed) from the reference run&rsquo;s validation data, not over whole
-          volumes. Full-volume
+          volumes. Here liver
+          means label 1 only (liver parenchyma), unlike the whole-liver definition in the evaluation. Full-volume
           results are in <a href="#evaluation">Evaluation</a>. Hover or focus a chart and use the arrow keys to read
           values per epoch.
         </p>
@@ -191,7 +189,7 @@ export default function ModelPage() {
                   <th scope="col">LR</th>
                   <th scope="col">Train loss</th>
                   <th scope="col">Val loss</th>
-                  <th scope="col">Dice liver</th>
+                  <th scope="col">Dice liver (label 1)</th>
                   <th scope="col">Dice tumor</th>
                   <th scope="col">Seconds</th>
                 </tr>
@@ -356,21 +354,39 @@ export default function ModelPage() {
         {evaluation && evalRows ? (
           <>
             <p>
-              Our cloud pipeline (the same code the service runs) applied to the full volumes of the{' '}
-              {evaluation.cases.length} held-out cases and compared with the ground-truth labels. Dice per label;
-              &ldquo;±&rdquo; is the standard deviation over the cases.
-              {hasBothEmptyTumorCase(evaluation) &&
-                ' When a case has no tumor in both the label and the prediction, its tumor Dice counts as 1.0.'}
+              The same pipeline code the cloud service runs, executed locally on CPU (report generated {generated})
+              on the full volumes of the {evaluation.cases.length} held-out cases and compared with the ground-truth
+              labels, in the original image geometry.
             </p>
+            <ul className="muted">
+              <li>
+                <strong>Liver (incl. tumour)</strong>: the whole liver, labels 1 + 2. This is the official ATLAS
+                definition used by the challenge evaluation script, so it is directly comparable with the README im4
+                numbers below.
+              </li>
+              <li>
+                <strong>Tumour</strong>: label 2.
+              </li>
+              <li>
+                <strong>Liver parenchyma</strong>: label 1 only (liver without tumour); a secondary metric.
+              </li>
+              <li>
+                Dice in percent; &ldquo;±&rdquo; is the population standard deviation over the{' '}
+                {evaluation.cases.length} cases.
+                {hasBothEmptyTumorCase(evaluation) &&
+                  ' When a case has no tumour in both the label and the prediction, its tumour Dice counts as 100%.'}
+              </li>
+            </ul>
             <div className="table-scroll">
               <table className="data-table num">
                 <thead>
                   <tr>
                     <th scope="col">Case</th>
-                    <th scope="col">Dice liver</th>
-                    <th scope="col">Dice tumor</th>
-                    <th scope="col">Tumor true (mL)</th>
-                    <th scope="col">Tumor predicted (mL)</th>
+                    <th scope="col">Dice liver (incl. tumour)</th>
+                    <th scope="col">Dice tumour</th>
+                    <th scope="col" className="secondary">Dice liver parenchyma</th>
+                    <th scope="col">Tumour true (mL)</th>
+                    <th scope="col">Tumour predicted (mL)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -379,6 +395,7 @@ export default function ModelPage() {
                       <td>{c.id}</td>
                       <td>{c.diceLiver}</td>
                       <td>{c.diceTumor}</td>
+                      <td className="secondary">{c.diceParenchyma}</td>
                       <td>{c.tumorTrue}</td>
                       <td>{c.tumorPred}</td>
                     </tr>
@@ -389,6 +406,7 @@ export default function ModelPage() {
                     <th scope="row">Mean ± std</th>
                     <td>{evalRows.mean.diceLiver}</td>
                     <td>{evalRows.mean.diceTumor}</td>
+                    <td className="secondary">{evalRows.mean.diceParenchyma}</td>
                     <td />
                     <td />
                   </tr>
@@ -410,20 +428,20 @@ export default function ModelPage() {
             <thead>
               <tr>
                 <th scope="col">Model</th>
-                <th scope="col">Dice liver</th>
-                <th scope="col">Dice tumor</th>
+                <th scope="col">Dice liver (incl. tumour)</th>
+                <th scope="col">Dice tumour</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <th scope="row">Baseline 3D U-Net</th>
-                <td>{pct(readme.baseline.liver)}</td>
-                <td>{pct(readme.baseline.tumor)}</td>
+                <td>{formatPct(readme.baseline.liver)}</td>
+                <td>{formatPct(readme.baseline.tumor)}</td>
               </tr>
               <tr>
                 <th scope="row">Res-SE-MAB (served)</th>
-                <td>{pct(readme.resmab.liver)}</td>
-                <td>{pct(readme.resmab.tumor)}</td>
+                <td>{formatPct(readme.resmab.liver)}</td>
+                <td>{formatPct(readme.resmab.tumor)}</td>
               </tr>
             </tbody>
           </table>
