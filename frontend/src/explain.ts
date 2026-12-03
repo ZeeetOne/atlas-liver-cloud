@@ -1,4 +1,5 @@
 import type { JobStage, PipelineInfo } from './api'
+import { SHOW_UNCERTAINTY } from './features'
 
 export interface StageExplanation {
   title: string
@@ -74,13 +75,18 @@ export function explainStage(stage: JobStage | 'queued', info: PipelineInfo | nu
         body:
           'The probabilities are resampled back to the cropped size with linear interpolation, the most ' +
           'likely class per voxel is taken (argmax), and the labels are pasted into the original scan ' +
-          'geometry. From the same probabilities a per-voxel uncertainty map (normalized entropy) is computed.',
+          'geometry.' +
+          (SHOW_UNCERTAINTY
+            ? ' From the same probabilities a per-voxel uncertainty map (normalized entropy) is computed.'
+            : ''),
       }
     case 'uploading':
       return {
         title: 'Saving the results',
         body:
-          'The mask and the uncertainty map are written as NIfTI files and stored in the private bucket. ' +
+          (SHOW_UNCERTAINTY
+            ? 'The mask and the uncertainty map are written as NIfTI files and stored in the private bucket. '
+            : 'The segmentation mask is written as a NIfTI file and stored in the private bucket. ') +
           'The page then receives short-lived signed URLs to view and download them.',
       }
   }
