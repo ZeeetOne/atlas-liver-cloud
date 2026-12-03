@@ -1,14 +1,12 @@
 import ArchitectureDiagram from '../components/ArchitectureDiagram'
-import BarChart from '../components/charts/BarChart'
+import { Link } from 'react-router-dom'
 import LineChart from '../components/charts/LineChart'
 import {
   README_IM4,
-  countsToBars,
   diceSeries,
   evaluationRows,
   formatPct,
   hasBothEmptyTumorCase,
-  histogram,
   lossSeries,
   report,
   type ConfigItem,
@@ -47,9 +45,7 @@ export default function ModelPage() {
   const { training, dataset, evaluation } = report
   const evalRows = evaluationRows(report)
   const readme = evaluation?.readme_im4 ?? README_IM4
-  const heldout = dataset.cases.filter((c) => c.split === 'heldout').map((c) => c.id)
   const generated = report.generated_at.slice(0, 10)
-  const { spacing } = dataset
 
   return (
     <article className="model-page">
@@ -77,8 +73,17 @@ export default function ModelPage() {
           </li>
         </ul>
         <p>
-          The model was trained in the Deep Learning part of this project on the ATLAS 2023 dataset; the cloud
-          service uses the finished checkpoint as is, without retraining.
+          The model was trained in the Deep Learning part of this project on the{' '}
+          <Link to="/dataset">ATLAS 2023 dataset</Link> ({dataset.n_cases} training cases: {dataset.split.train} for
+          training, {dataset.split.heldout} held out); the cloud service uses the finished checkpoint as is, without
+          retraining.
+        </p>
+        <p className="citation">
+          Dataset: {dataset.citation.text}{' '}
+          <a href={dataset.citation.doi} target="_blank" rel="noreferrer">
+            {dataset.citation.doi}
+          </a>{' '}
+          ({dataset.licence}; details on the <Link to="/dataset">Dataset page</Link>)
         </p>
         <p className="note">
           <strong>Not for clinical diagnosis.</strong> This is a student project. The output has not been validated for
@@ -212,150 +217,14 @@ export default function ModelPage() {
         </details>
       </section>
 
-      <section aria-labelledby="dataset">
-        <h2 id="dataset">Dataset</h2>
-        <p>
-          ATLAS 2023 (Tumor and Liver Automatic Segmentation): {dataset.n_cases} contrast-enhanced T1 MRI volumes of
-          patients with hepatocellular carcinoma, with expert liver and tumor labels. License: {dataset.licence}.
-        </p>
-        <p className="citation">
-          {dataset.citation.text}{' '}
-          <a href={dataset.citation.doi} target="_blank" rel="noreferrer">
-            {dataset.citation.doi}
-          </a>
-        </p>
-        <h3>Split</h3>
-        <p>
-          {dataset.split.train} cases for training, {dataset.split.heldout} held out ({heldout.join(', ')}).
-        </p>
-        <p>
-          The reference run&rsquo;s <code>split.json</code> lists {dataset.split.train} training cases and only im4 as
-          validation, while the reference README describes 8 validation cases. Training reads only the training list,
-          so all {dataset.split.heldout} held-out cases above were never used for training, whatever their validation
-          role was. The validation Dice in the training curves comes from the reference run&rsquo;s own validation
-          patches.
-        </p>
-
-        <h3>Acquisition</h3>
-        <div className="chart-grid">
-          <div>
-            <h4>Scanner model</h4>
-            <BarChart
-              bars={countsToBars(dataset.scanners)}
-              title="Cases per scanner model"
-              desc="Number of cases acquired on each MRI scanner model."
-            />
-          </div>
-          <div>
-            <h4>Sequence</h4>
-            <BarChart
-              bars={countsToBars(dataset.sequences)}
-              title="Cases per MRI sequence"
-              desc="Number of cases per T1 sequence name."
-            />
-          </div>
-          <div>
-            <h4>Contrast phase</h4>
-            <BarChart
-              bars={countsToBars(dataset.phases)}
-              title="Cases per contrast phase"
-              desc="Number of cases per contrast-agent phase."
-            />
-          </div>
-        </div>
-        <p className="muted">Counts of cases, from the dataset&rsquo;s patient information file.</p>
-
-        <h3>Voxel spacing</h3>
-        <div className="table-scroll">
-          <table className="data-table num">
-            <thead>
-              <tr>
-                <th scope="col">Axis</th>
-                <th scope="col">Min (mm)</th>
-                <th scope="col">Max (mm)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(['z', 'y', 'x'] as const).map((a) => (
-                <tr key={a}>
-                  <th scope="row">{a}</th>
-                  <td>{spacing[a].min}</td>
-                  <td>{spacing[a].max}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="muted">Before inference every volume is resampled to 3.0 × 1.04 × 1.04 mm (z×y×x).</p>
-
-        <h3>Liver and tumor size per case</h3>
-        <p>Computed from the ground-truth labels of all {dataset.cases.length} cases.</p>
-        <div className="chart-grid">
-          <div>
-            <h4>Liver volume (mL)</h4>
-            <BarChart
-              bars={histogram(
-                dataset.cases.map((c) => c.liver_ml),
-                250,
-                ' mL',
-                true,
-              )}
-              title="Histogram of liver volume"
-              desc="Number of cases per 250 mL liver-volume bin."
-              labelWidth={110}
-            />
-          </div>
-          <div>
-            <h4>Tumor burden (% of liver + tumor)</h4>
-            <BarChart
-              bars={histogram(
-                dataset.cases.map((c) => c.burden_pct),
-                5,
-                '%',
-              )}
-              title="Histogram of tumor burden"
-              desc="Number of cases per 5-percentage-point tumor-burden bin."
-              labelWidth={80}
-            />
-          </div>
-        </div>
-        <p className="muted">Bar length is the number of cases in each bin.</p>
-        <details className="breakdown">
-          <summary>Per-case volumes as a table</summary>
-          <div className="table-scroll">
-            <table className="data-table num">
-              <thead>
-                <tr>
-                  <th scope="col">Case</th>
-                  <th scope="col">Liver (mL)</th>
-                  <th scope="col">Tumor (mL)</th>
-                  <th scope="col">Tumor burden</th>
-                  <th scope="col" className="text">Split</th>
-                </tr>
-              </thead>
-              <tbody>
-                {dataset.cases.map((c) => (
-                  <tr key={c.id}>
-                    <td>{c.id}</td>
-                    <td>{c.liver_ml.toFixed(0)}</td>
-                    <td>{c.tumor_ml.toFixed(1)}</td>
-                    <td>{c.burden_pct.toFixed(1)}%</td>
-                    <td className="text">{c.split === 'heldout' ? 'held out' : 'train'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </details>
-      </section>
-
       <section aria-labelledby="evaluation">
         <h2 id="evaluation">Evaluation on held-out cases</h2>
         {evaluation && evalRows ? (
           <>
             <p>
               The same pipeline code the cloud service runs, executed locally on CPU (report generated {generated})
-              on the full volumes of the {evaluation.cases.length} held-out cases and compared with the ground-truth
+              on the full volumes of the {evaluation.cases.length}{' '}
+              <Link to="/dataset#splits">held-out cases</Link> and compared with the ground-truth
               labels, in the original image geometry.
             </p>
             <ul className="muted">
@@ -457,15 +326,15 @@ export default function ModelPage() {
           </li>
           <li>
             <strong>Small, single-challenge dataset.</strong> {dataset.n_cases} volumes from one challenge; scanners,
-            sequences and contrast phases outside this mix may perform worse.
+            sequences and contrast phases outside this mix (see the <Link to="/dataset">Dataset page</Link>) may
+            perform worse.
           </li>
           <li>
             <strong>Patch-level vs full-volume metrics.</strong> The training curves use patch-level Dice, which is
             not directly comparable with the full-volume numbers in the evaluation.
           </li>
           <li>
-            <strong>CPU inference time.</strong> The cloud service runs on CPU only; inference takes about 2–4 minutes
-            per volume on Cloud Run.
+            <strong>CPU inference time.</strong> The cloud service runs on CPU only (no GPU). The <Link to="/example">Example page</Link> shows the measured times of one recorded run.
           </li>
           <li>
             <strong>Not for clinical use.</strong> No clinical validation; for education and demonstration only.

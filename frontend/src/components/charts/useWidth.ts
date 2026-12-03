@@ -9,6 +9,8 @@ export function useWidth<T extends HTMLElement>(fallback = 640) {
     if (!el) return
     const update = () => setWidth(Math.max(240, Math.floor(el.clientWidth)))
     update()
+    // Not available in very old browsers or jsdom: keep the first measured width.
+    if (typeof ResizeObserver === 'undefined') return
     const ro = new ResizeObserver(update)
     ro.observe(el)
     return () => ro.disconnect()

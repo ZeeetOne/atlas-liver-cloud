@@ -9,6 +9,7 @@ import HomePage from './pages/HomePage'
 import JobPage from './pages/JobPage'
 import ModelPage from './pages/ModelPage'
 import UploadPage from './pages/UploadPage'
+import ScrollToHash from './ScrollToHash'
 
 const DevViewerPage = import.meta.env.DEV ? lazy(() => import('./pages/DevViewerPage')) : null
 
@@ -18,6 +19,7 @@ export default function App() {
   const onJob = pathname.startsWith('/jobs/')
   return (
     <div className="app">
+      <ScrollToHash />
       <PausedBanner />
       <header className="header">
         <Link to="/" className="brand">
