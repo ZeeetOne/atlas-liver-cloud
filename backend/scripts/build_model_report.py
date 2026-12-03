@@ -36,6 +36,9 @@ CITATION = {
     "source": "README.md (reference repo)",
 }
 
+EXPECTED_N_TRAIN = 52
+EXPECTED_HELDOUT = ["im4", "im12", "im16", "im23", "im27", "im33", "im47", "im55"]
+
 SegmentFn = Callable[[Path], sitk.Image]
 
 
@@ -98,6 +101,34 @@ def heldout_ids(all_ids: Iterable[str], train_ids: Iterable[str]) -> list[str]:
 
 def split_json_text(train: Sequence[str], heldout: Sequence[str]) -> str:
     return json.dumps({"train": list(train), "heldout": list(heldout)}, indent=2) + "\n"
+
+
+def check_split(
+    train: Sequence[str],
+    heldout: Sequence[str],
+    n_train: int = EXPECTED_N_TRAIN,
+    expected_heldout: Sequence[str] = EXPECTED_HELDOUT,
+) -> None:
+    """Gagal keras bila split tidak sesuai (mis. folder dataset/run yang salah)."""
+    assert len(train) == n_train, f"jumlah train {len(train)} != {n_train}"
+    assert list(heldout) == list(expected_heldout), (
+        f"heldout {list(heldout)} != {list(expected_heldout)}"
+    )
+
+
+def check_geometry(case_id: str, what: str, a, b, atol: float = 1e-4) -> None:
+    """Assert size, spacing, origin, direction sama (toleran float noise).
+
+    ``a``/``b``: ``sitk.Image`` atau ``sitk.ImageFileReader`` setelah ``ReadImageInformation``.
+    """
+    assert tuple(a.GetSize()) == tuple(b.GetSize()), (
+        f"{case_id}: size {what} {a.GetSize()} != {b.GetSize()}"
+    )
+    for name in ("Spacing", "Origin", "Direction"):
+        va, vb = getattr(a, f"Get{name}")(), getattr(b, f"Get{name}")()
+        assert np.allclose(va, vb, rtol=0.0, atol=atol), (
+            f"{case_id}: {name.lower()} {what} {va} != {vb}"
+        )
 
 
 def write_text_lf(path: Path, text: str) -> None:
@@ -204,15 +235,13 @@ def evaluate(dataset: Path, case_ids: Sequence[str], segment_fn: SegmentFn) -> d
         reader.SetFileName(str(image_path))
         reader.ReadImageInformation()
         label_img = sitk.ReadImage(str(label_path))
-        assert tuple(reader.GetSize()) == tuple(label_img.GetSize()), (
-            f"{case_id}: shape image {reader.GetSize()} != label {label_img.GetSize()}"
-        )
+        check_geometry(case_id, "image vs label", reader, label_img)
 
         print(f"evaluasi {case_id} ...", flush=True)
         pred_img = segment_fn(image_path)
         truth = sitk.GetArrayFromImage(label_img)
         pred = sitk.GetArrayFromImage(pred_img)
-        assert pred.shape == truth.shape, f"{case_id}: shape prediksi {pred.shape} != {truth.shape}"
+        check_geometry(case_id, "prediction vs label", pred_img, label_img)
         _, tumor_true = label_volumes(truth, _spacing_zyx(label_img))
         _, tumor_pred = label_volumes(pred, _spacing_zyx(pred_img))
         row = {
@@ -306,6 +335,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     train_ids = list(split["train"])
     all_ids = dataset_case_ids(args.dataset)
     heldout = heldout_ids(all_ids, train_ids)
+    check_split(train_ids, heldout)
     write_text_lf(args.split_out, split_json_text(train_ids, heldout))
     print(f"split: {len(train_ids)} train, {len(heldout)} heldout -> {args.split_out}")
 

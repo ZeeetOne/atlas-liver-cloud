@@ -198,3 +198,72 @@ def test_dataset_summary(report, tmp_path):
     assert c0["tumor_ml"] == pytest.approx(0.02)
     assert c0["burden_pct"] == pytest.approx(25.0)
     assert c1["split"] == "train" and c1["burden_pct"] == 0.0
+
+
+def test_evaluate_rejects_missing_image(report, tmp_path):
+    _write_case(tmp_path, "im1", _labels(5, 0))
+    (tmp_path / "imagesTr" / "im1.nii.gz").unlink()
+    with pytest.raises(AssertionError, match="im1: image"):
+        report.evaluate(tmp_path, ["im1"], lambda p: pytest.fail("segment must not run"))
+
+
+def test_evaluate_rejects_missing_label(report, tmp_path):
+    _write_case(tmp_path, "im1", _labels(5, 0))
+    (tmp_path / "labelsTr" / "lb1.nii.gz").unlink()
+    with pytest.raises(AssertionError, match="im1: label"):
+        report.evaluate(tmp_path, ["im1"], lambda p: pytest.fail("segment must not run"))
+
+
+def _pred_like_label(root: Path, n: str, **changes) -> sitk.Image:
+    lbl = sitk.ReadImage(str(root / "labelsTr" / f"lb{n}.nii.gz"))
+    out = sitk.GetImageFromArray(sitk.GetArrayFromImage(lbl))
+    out.CopyInformation(lbl)
+    if "spacing" in changes:
+        out.SetSpacing(changes["spacing"])
+    if "origin" in changes:
+        out.SetOrigin(changes["origin"])
+    return out
+
+
+@pytest.mark.parametrize(
+    "changes, match",
+    [({"spacing": (1.0, 1.0, 2.5)}, "spacing"), ({"origin": (0.0, 0.0, 5.0)}, "origin")],
+)
+def test_evaluate_rejects_prediction_geometry_mismatch(report, tmp_path, changes, match):
+    _write_case(tmp_path, "im1", _labels(5, 0))
+    with pytest.raises(AssertionError, match=f"im1: {match} prediction"):
+        report.evaluate(tmp_path, ["im1"], lambda p: _pred_like_label(tmp_path, "1", **changes))
+
+
+def test_evaluate_tolerates_spacing_float_noise(report, tmp_path):
+    _write_case(tmp_path, "im1", _labels(5, 0))
+    ev = report.evaluate(
+        tmp_path, ["im1"], lambda p: _pred_like_label(tmp_path, "1", spacing=(1.0, 1.0, 2.00001))
+    )
+    assert ev["cases"][0]["dice_liver"] == 1.0
+
+
+def test_evaluate_rejects_image_label_spacing_mismatch(report, tmp_path):
+    _write_case(tmp_path, "im1", _labels(5, 0))
+    lbl = sitk.ReadImage(str(tmp_path / "labelsTr" / "lb1.nii.gz"))
+    lbl.SetSpacing((1.0, 1.0, 3.0))
+    sitk.WriteImage(lbl, str(tmp_path / "labelsTr" / "lb1.nii.gz"))
+    with pytest.raises(AssertionError, match="im1: spacing image vs label"):
+        report.evaluate(tmp_path, ["im1"], lambda p: pytest.fail("segment must not run"))
+
+
+def test_check_split_accepts_expected(report):
+    report.check_split([f"t{i}" for i in range(52)], list(report.EXPECTED_HELDOUT))
+    assert report.EXPECTED_HELDOUT == [
+        "im4", "im12", "im16", "im23", "im27", "im33", "im47", "im55"
+    ]  # fmt: skip
+
+
+def test_check_split_rejects_wrong_train_count(report):
+    with pytest.raises(AssertionError, match="train"):
+        report.check_split([f"t{i}" for i in range(51)], list(report.EXPECTED_HELDOUT))
+
+
+def test_check_split_rejects_wrong_heldout(report):
+    with pytest.raises(AssertionError, match="heldout"):
+        report.check_split([f"t{i}" for i in range(52)], ["im4", "im12"])
