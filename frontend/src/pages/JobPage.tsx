@@ -4,8 +4,7 @@ import { ApiError, getJob } from '../api'
 import CaseBadge from '../components/CaseBadge'
 import ElapsedTimer from '../components/ElapsedTimer'
 import JobResult from '../components/JobResult'
-import StepList from '../components/StepList'
-import { explainStage } from '../explain'
+import Timeline from '../components/Timeline'
 import type { JobStage, JobStatus, JobView } from '../api'
 
 const POLL_MS = 3000
@@ -73,7 +72,7 @@ function JobDetails({ id }: { id: string | undefined }) {
   return (
     <>
       <p>
-        <Link to="/">&larr; Back</Link>
+        <Link to="/upload">&larr; Back</Link>
       </p>
       <h1>Job status</h1>
       {error && (
@@ -93,12 +92,7 @@ function JobDetails({ id }: { id: string | undefined }) {
           <p>
             Status: <span className={`badge ${job.status}`}>{STATUS_LABEL[job.status]}</span>
           </p>
-          {(job.status === 'queued' || job.status === 'running') && (
-            <>
-              <StepList job={job} observed={observed} />
-              <ExplainPanel job={job} />
-            </>
-          )}
+          {job.status !== 'done' && job.status !== 'awaiting_upload' && <Timeline job={job} observed={observed} />}
           {job.status === 'failed' && <p className="error">{job.error ?? 'Processing failed.'}</p>}
           {job.status === 'done' && (
             <JobResult
@@ -116,17 +110,5 @@ function JobDetails({ id }: { id: string | undefined }) {
         </section>
       )}
     </>
-  )
-}
-
-function ExplainPanel({ job }: { job: JobView }) {
-  const stage = job.status === 'running' && job.stage ? job.stage : 'queued'
-  const { title, body } = explainStage(stage, job.pipeline_info ?? null)
-  return (
-    <section className="explain" aria-live="polite">
-      <h2>What is happening now</h2>
-      <p className="explain-title">{title}</p>
-      <p>{body}</p>
-    </section>
   )
 }

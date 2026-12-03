@@ -2,8 +2,6 @@ import type { JobView } from '../api'
 import { elapsedSeconds, formatDuration } from '../progress'
 import { useNow } from '../useNow'
 
-const EXPECTED_HINT = 'typically 2–5 minutes on Cloud Run'
-
 export default function ElapsedTimer({ job }: { job: JobView }) {
   const finished = job.status === 'done' || job.status === 'failed'
   const now = useNow(!finished)
@@ -25,7 +23,7 @@ export default function ElapsedTimer({ job }: { job: JobView }) {
   }
   return (
     <p className="elapsed" role="timer">
-      Elapsed <strong>{elapsed}</strong> <span className="muted">· {EXPECTED_HINT}</span>
+      Elapsed <strong>{elapsed}</strong>
     </p>
   )
 }

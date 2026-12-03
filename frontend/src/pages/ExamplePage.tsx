@@ -30,7 +30,7 @@ export default function ExamplePage() {
         </>
       ) : (
         <p className="note" role="status">
-          {UNAVAILABLE}. <Link to="/">Upload your own scan</Link> in the
+          {UNAVAILABLE}. <Link to="/upload">Upload your own scan</Link> in the
           meantime.
         </p>
       )}
@@ -112,8 +112,8 @@ function RecordedExample({ ex }: { ex: ExampleRecord }) {
               .
             </p>
             <p className="muted">
-              Upload this file to watch the pipeline run live (about 2–5 min).{" "}
-              <Link to="/">Go to upload</Link>
+              Upload this file to watch the pipeline run live.{" "}
+              <Link to="/upload">Go to upload</Link>
             </p>
           </>
         }

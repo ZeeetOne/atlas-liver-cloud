@@ -2,8 +2,8 @@ import { lazy, Suspense } from 'react'
 import type { ReactNode } from 'react'
 import type { JobView } from '../api'
 import ResultDownloads from './ResultDownloads'
-import StepList from './StepList'
 import SummaryCard from './SummaryCard'
+import Timeline from './Timeline'
 import { SHOW_UNCERTAINTY } from '../features'
 
 const Viewer = lazy(() => import('./Viewer'))
@@ -44,7 +44,7 @@ export default function JobResult({
     <>
       <details className="breakdown" open={breakdownOpen}>
         <summary>Processing breakdown</summary>
-        <StepList job={job} observed={{}} />
+        <Timeline job={job} observed={{}} />
       </details>
       <div className="result-slot">
         {urls ? (

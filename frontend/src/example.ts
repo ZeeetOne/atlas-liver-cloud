@@ -58,6 +58,7 @@ export function parseExample(data: unknown): ExampleRecord | null {
     pipeline_info: pipelineInfoOf(data.pipeline_info),
     model_epoch: finite(data.model_epoch) ? data.model_epoch : null,
     created_at: data.created_at,
+    started_at: isDate(data.started_at) ? data.started_at : null,
     finished_at: data.finished_at,
   }
 }
