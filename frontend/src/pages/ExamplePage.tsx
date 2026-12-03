@@ -112,7 +112,7 @@ function RecordedExample({ ex }: { ex: ExampleRecord }) {
               .
             </p>
             <p className="muted">
-              Upload this file to watch the pipeline run live (about 2–5 min).{" "}
+              Upload this file to watch the pipeline run live.{" "}
               <Link to="/upload">Go to upload</Link>
             </p>
           </>
