@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from atlas_api.main import create_app
 from atlas_api.ratelimit import RateLimiter
 from atlas_cloud.jobs import InMemoryJobStore, JobStatus
-from atlas_cloud.paths import result_path, upload_path
+from atlas_cloud.paths import result_path, uncertainty_path, upload_path
 from atlas_cloud.settings import Settings
 from atlas_cloud.storage import LocalBlobStore
 
@@ -166,7 +166,7 @@ def test_uploaded_oversize_deletes_and_fails(tmp_path):
     assert (r.status_code, r.json()) == (413, {"detail": "file_too_large"})
     assert not f.exists()
     job = jobs.get(jid)
-    assert job.status == JobStatus.failed and job.error == "Ukuran file tidak sesuai"
+    assert job.status == JobStatus.failed and job.error == "Uploaded file size does not match"
 
 
 def test_uploaded_size_mismatch_deletes_and_fails(tmp_path):
@@ -177,7 +177,7 @@ def test_uploaded_size_mismatch_deletes_and_fails(tmp_path):
     assert (r.status_code, r.json()) == (400, {"detail": "size_mismatch"})
     assert not f.exists()
     job = jobs.get(jid)
-    assert job.status == JobStatus.failed and job.error == "Ukuran file tidak sesuai"
+    assert job.status == JobStatus.failed and job.error == "Uploaded file size does not match"
 
 
 def test_uploaded_unknown_job(tmp_path):
@@ -220,6 +220,34 @@ def test_get_job_running_vs_done(tmp_path):
     assert body["status"] == "done" and body["summary"] == {"liver_ml": 1.0}
     assert body["mask_url"] and body["input_url"]
     assert body["finished_at"] == "2026-11-30T12:00:00+00:00"
+
+
+def test_get_job_new_fields_and_uncertainty_url(tmp_path):
+    client, jobs, _ = make(tmp_path)
+    jid = create(client, filename="My Scan.nii.gz").json()["job_id"]
+    body = client.get(f"/api/jobs/{jid}").json()
+    for key in ("started_at", "stage_started_at", "timings", "pipeline_info", "model_epoch"):
+        assert key in body and body[key] is None
+
+    jobs.update(jid, status=JobStatus.done, mask_path=result_path(jid), summary={}, finished_at=NOW)
+    assert "uncertainty_url" not in client.get(f"/api/jobs/{jid}").json()
+
+    jobs.update(
+        jid,
+        uncertainty_path=uncertainty_path(jid),
+        started_at=NOW,
+        stage_started_at=NOW,
+        timings={"inference": 1.5},
+        pipeline_info={"patch": [48, 192, 224]},
+        model_epoch=7,
+    )
+    body = client.get(f"/api/jobs/{jid}").json()
+    assert body["uncertainty_url"] and "My_Scan_uncertainty.nii.gz" in body["uncertainty_url"]
+    assert body["started_at"] == "2026-11-30T12:00:00+00:00"
+    assert body["stage_started_at"] == "2026-11-30T12:00:00+00:00"
+    assert body["timings"] == {"inference": 1.5}
+    assert body["pipeline_info"] == {"patch": [48, 192, 224]}
+    assert body["model_epoch"] == 7
 
 
 def test_get_unknown_job(tmp_path):

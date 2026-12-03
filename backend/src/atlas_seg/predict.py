@@ -1,4 +1,5 @@
-"""CLI: ``python -m atlas_seg.predict IN OUT --model PATH [--device cpu|cuda] [--threads N]``."""
+"""CLI: ``python -m atlas_seg.predict IN OUT --model PATH [--uncertainty PATH] [--device cpu|cuda]
+[--threads N]``."""
 
 import argparse
 import json
@@ -17,6 +18,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("input", type=Path)
     ap.add_argument("output", type=Path)
     ap.add_argument("--model", type=Path, required=True)
+    ap.add_argument("--uncertainty", type=Path, default=None, help="Output peta uncertainty NIfTI.")
     ap.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
     ap.add_argument("--threads", type=int, default=None)
     args = ap.parse_args(argv)
@@ -34,13 +36,19 @@ def main(argv: list[str] | None = None) -> None:
     def on_stage(name: Stage) -> None:
         marks.append((name, time.perf_counter()))
 
-    mask, summary = segment(args.input, loaded, device, on_stage=on_stage)
+    info: dict = {}
+    mask, uncertainty, summary = segment(
+        args.input, loaded, device, on_stage=on_stage, on_info=info.update
+    )
     end = time.perf_counter()
     for (name, start), nxt in zip(marks, [m[1] for m in marks[1:]] + [end]):
         durations[name] = nxt - start
     sitk.WriteImage(mask, str(args.output))
+    if args.uncertainty is not None:
+        sitk.WriteImage(uncertainty, str(args.uncertainty))
 
-    print(json.dumps({"summary": summary.to_dict(), "durations_s": durations}, indent=2))
+    out = {"summary": summary.to_dict(), "pipeline_info": info, "durations_s": durations}
+    print(json.dumps(out, indent=2))
 
 
 if __name__ == "__main__":

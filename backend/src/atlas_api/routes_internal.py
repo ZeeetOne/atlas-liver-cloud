@@ -15,10 +15,10 @@ RUNNING_TIMEOUT = timedelta(minutes=20)
 AWAITING_UPLOAD_TIMEOUT = timedelta(minutes=30)
 QUEUED_TIMEOUT = timedelta(hours=2)
 
-DLQ_ERROR = "Gagal diproses setelah beberapa kali percobaan"
-RUNNING_ERROR = "Proses melebihi batas waktu"
-AWAITING_ERROR = "Upload tidak diselesaikan"
-QUEUED_ERROR = "Antrean melebihi batas waktu"
+DLQ_ERROR = "Processing failed after several attempts"
+RUNNING_ERROR = "Processing exceeded the time limit"
+AWAITING_ERROR = "Upload was not completed"
+QUEUED_ERROR = "Job waited too long in the queue"
 
 _SWEEP_ERRORS = {
     JobStatus.running: RUNNING_ERROR,

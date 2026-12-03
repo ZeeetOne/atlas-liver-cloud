@@ -104,3 +104,20 @@ def test_find_stale_queued(store):
         timedelta(minutes=20), timedelta(minutes=30), NOW, queued_older_than=timedelta(hours=2)
     )
     assert [j.id for j in stale] == ["q_old"]
+
+
+def test_new_fields_default_to_none():
+    job = Job.model_validate(
+        {
+            "id": "j",
+            "status": "done",
+            "filename": "a.nii.gz",
+            "size_bytes": 1,
+            "input_path": "uploads/j/input.nii.gz",
+            "created_at": NOW,
+        }
+    )
+    assert job.uncertainty_path is None
+    assert job.stage_started_at is None
+    assert job.timings is None
+    assert job.pipeline_info is None

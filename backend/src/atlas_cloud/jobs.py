@@ -33,6 +33,10 @@ class Job(BaseModel):
     size_bytes: int
     input_path: str
     mask_path: str | None = None
+    uncertainty_path: str | None = None
+    stage_started_at: datetime | None = None
+    timings: dict[str, float] | None = None
+    pipeline_info: dict | None = None
     summary: dict | None = None
     error: str | None = None
     attempts: int = 0

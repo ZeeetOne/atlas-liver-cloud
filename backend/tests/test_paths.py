@@ -1,8 +1,10 @@
 from atlas_cloud.paths import (
+    download_name,
     mask_download_name,
     normalize_ext,
     parse_upload_path,
     result_path,
+    uncertainty_path,
     upload_path,
 )
 
@@ -11,6 +13,7 @@ def test_upload_and_result_paths():
     assert upload_path("abc", ".nii.gz") == "uploads/abc/input.nii.gz"
     assert upload_path("abc", ".nii") == "uploads/abc/input.nii"
     assert result_path("abc") == "results/abc/mask.nii.gz"
+    assert uncertainty_path("abc") == "results/abc/uncertainty.nii.gz"
 
 
 def test_parse_upload_path():
@@ -26,6 +29,13 @@ def test_normalize_ext():
     assert normalize_ext("scan.nii") == ".nii"
     assert normalize_ext("x.zip") is None
     assert normalize_ext("nii") is None
+
+
+def test_download_name_generalised():
+    assert download_name("Scan.nii.gz", "_uncertainty.nii.gz") == "Scan_uncertainty.nii.gz"
+    assert download_name("im4.nii.gz", ".nii.gz") == "im4.nii.gz"
+    assert download_name("...nii", "_uncertainty.nii.gz") == "uncertainty.nii.gz"
+    assert len(download_name("a" * 200, "_uncertainty.nii.gz")) == 100
 
 
 def test_mask_download_name():

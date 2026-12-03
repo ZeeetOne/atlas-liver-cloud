@@ -24,6 +24,15 @@ def test_empty_lists_default(monkeypatch):
     assert s.allowed_origins == [] and s.push_auth_emails == []
 
 
+def test_example_prefix_default_and_override(monkeypatch):
+    monkeypatch.setenv("GCP_PROJECT", "p")
+    monkeypatch.setenv("GCS_BUCKET", "b")
+    monkeypatch.delenv("EXAMPLE_PREFIX", raising=False)
+    assert Settings(_env_file=None).example_prefix == "examples/im4/"
+    monkeypatch.setenv("EXAMPLE_PREFIX", "ex/other/")
+    assert Settings(_env_file=None).example_prefix == "ex/other/"
+
+
 def test_build_stores_fakes():
     s = Settings(gcp_project="p", gcs_bucket="b", use_fakes=True)
     jobs, blobs = build_stores(s)

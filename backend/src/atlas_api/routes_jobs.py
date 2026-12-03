@@ -8,7 +8,12 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from atlas_cloud.jobs import Job, JobStatus
-from atlas_cloud.paths import mask_download_name, normalize_ext, upload_path
+from atlas_cloud.paths import (
+    mask_download_name,
+    normalize_ext,
+    uncertainty_download_name,
+    upload_path,
+)
 
 router = APIRouter(prefix="/api")
 
@@ -112,7 +117,7 @@ def job_uploaded(job_id: str, request: Request) -> dict:
         raise HTTPException(409, detail="upload_missing")
     if size > st.settings.max_upload_bytes or size != job.size_bytes:
         st.blobs.delete(job.input_path)
-        st.jobs.update(job_id, status=JobStatus.failed, error="Ukuran file tidak sesuai")
+        st.jobs.update(job_id, status=JobStatus.failed, error="Uploaded file size does not match")
         if size > st.settings.max_upload_bytes:
             raise HTTPException(413, detail="file_too_large")
         raise HTTPException(400, detail="size_mismatch")
@@ -139,11 +144,22 @@ def get_job(job_id: str, request: Request) -> dict:
         "error": job.error,
         "created_at": job.created_at.isoformat(),
         "finished_at": job.finished_at.isoformat() if job.finished_at else None,
+        "started_at": job.started_at.isoformat() if job.started_at else None,
+        "stage_started_at": job.stage_started_at.isoformat() if job.stage_started_at else None,
+        "timings": job.timings,
+        "pipeline_info": job.pipeline_info,
+        "model_epoch": job.model_epoch,
     }
     if job.status == JobStatus.done:
         body["input_url"] = st.blobs.signed_get_url(job.input_path, GET_EXPIRES)
         if job.mask_path:
             body["mask_url"] = st.blobs.signed_get_url(
                 job.mask_path, GET_EXPIRES, download_name=mask_download_name(job.filename)
+            )
+        if job.uncertainty_path:
+            body["uncertainty_url"] = st.blobs.signed_get_url(
+                job.uncertainty_path,
+                GET_EXPIRES,
+                download_name=uncertainty_download_name(job.filename),
             )
     return body

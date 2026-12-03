@@ -59,7 +59,7 @@ def test_dlq_fails_running_job(tmp_path):
     assert client.post("/internal/dlq", json=push("uploads/j1/input.nii.gz")).status_code == 204
     job = jobs.get("j1")
     assert job.status == JobStatus.failed
-    assert job.error == "Gagal diproses setelah beberapa kali percobaan"
+    assert job.error == "Processing failed after several attempts"
     assert job.finished_at == NOW
 
 
@@ -106,9 +106,9 @@ def test_sweep_expires_stale_jobs(tmp_path):
     r = client.post("/internal/sweep")
     assert (r.status_code, r.json()) == (200, {"expired": 2})
     assert jobs.get("aw").status == JobStatus.failed
-    assert jobs.get("aw").error == "Upload tidak diselesaikan"
+    assert jobs.get("aw").error == "Upload was not completed"
     assert jobs.get("old").status == JobStatus.failed
-    assert jobs.get("old").error == "Proses melebihi batas waktu"
+    assert jobs.get("old").error == "Processing exceeded the time limit"
     assert jobs.get("old").finished_at == NOW
     assert jobs.get("new").status == JobStatus.running
     assert jobs.get("aw_new").status == JobStatus.awaiting_upload
@@ -126,7 +126,7 @@ def test_sweep_expires_old_queued_jobs(tmp_path):
     old = jobs.get("q_old")
     assert (old.status, old.error, old.finished_at) == (
         JobStatus.failed,
-        "Antrean melebihi batas waktu",
+        "Job waited too long in the queue",
         NOW,
     )
     assert jobs.get("q_new").status == JobStatus.queued

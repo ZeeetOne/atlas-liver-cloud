@@ -17,7 +17,7 @@ TARGET_SPACING = np.array([3.0, 1.0416667, 1.0416667])
 # Batas ukuran volume (jumlah voxel) agar worker tidak kehabisan memori/waktu.
 MAX_INPUT_VOXELS = 64_000_000
 MAX_RESAMPLED_VOXELS = 20_000_000
-TOO_LARGE_MESSAGE = "Volume terlalu besar untuk diproses."
+TOO_LARGE_MESSAGE = "Volume is too large to process."
 
 
 def read_nifti(path: Path) -> tuple[sitk.Image, np.ndarray, np.ndarray]:
@@ -31,14 +31,14 @@ def read_nifti(path: Path) -> tuple[sitk.Image, np.ndarray, np.ndarray]:
             raise InvalidInputError(TOO_LARGE_MESSAGE)
         image = sitk.ReadImage(str(path))
     except RuntimeError as exc:
-        raise InvalidInputError("File tidak dapat dibaca sebagai NIfTI.") from exc
+        raise InvalidInputError("File could not be read as NIfTI.") from exc
     if image.GetDimension() != 3:
-        raise InvalidInputError("Volume harus 3D (bukan 2D/4D).")
+        raise InvalidInputError("Volume must be 3D (not 2D/4D).")
     if image.GetNumberOfComponentsPerPixel() != 1:
-        raise InvalidInputError("Volume harus satu channel (bukan multi-komponen).")
+        raise InvalidInputError("Volume must have a single channel.")
     array = sitk.GetArrayFromImage(image).astype(np.float32)
     if not np.isfinite(array).all():
-        raise InvalidInputError("Volume mengandung nilai NaN/inf.")
+        raise InvalidInputError("Volume contains NaN/inf values.")
     spacing = np.array(image.GetSpacing()[::-1])  # SimpleITK (x,y,z) -> (z,y,x)
     return image, array, spacing
 
@@ -47,7 +47,7 @@ def nonzero_bbox(arr: np.ndarray) -> tuple[slice, slice, slice]:
     """Bounding box (slice eksklusif di ujung) dari semua voxel non-zero."""
     coords = np.argwhere(arr != 0)
     if coords.size == 0:
-        raise InvalidInputError("Volume kosong: tidak ada voxel non-zero.")
+        raise InvalidInputError("Volume is empty: no non-zero voxels.")
     mins = coords.min(axis=0)
     maxs = coords.max(axis=0) + 1
     z, y, x = (slice(int(a), int(b)) for a, b in zip(mins, maxs))
