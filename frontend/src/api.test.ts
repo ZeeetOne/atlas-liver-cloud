@@ -22,15 +22,15 @@ function fakeFile(name: string, size: number): File {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('messageForDetail', () => {
-  it('maps every backend detail code to a distinct Indonesian message', () => {
+  it('maps every backend detail code to a distinct English message', () => {
     const msgs = KNOWN.map((d) => messageForDetail(d))
     expect(new Set(msgs).size).toBe(KNOWN.length)
-    for (const m of msgs) expect(m).not.toMatch(/unknown|error/i)
+    for (const m of msgs) expect(m).not.toMatch(/unknown|error|[Ss]erver sedang|Silakan/)
   })
 
   it('falls back to a generic message for unknown or missing codes', () => {
     expect(messageForDetail('wat')).toBe(messageForDetail(undefined))
-    expect(messageForDetail('wat')).toMatch(/gagal/i)
+    expect(messageForDetail('wat')).toMatch(/something went wrong/i)
   })
 })
 
@@ -60,7 +60,7 @@ describe('requests', () => {
     expect(JSON.parse(init.body)).toEqual({ filename: 'a.nii.gz', size_bytes: 5 })
   })
 
-  it('maps HTTP error detail to an ApiError with Indonesian message', async () => {
+  it('maps HTTP error detail to an ApiError with an English message', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: 'busy' }), { status: 503 })),
@@ -85,6 +85,6 @@ describe('requests', () => {
     const err = await getJob('x').catch((e) => e)
     expect(err).toBeInstanceOf(ApiError)
     expect(err.detail).toBe('network')
-    expect(err.message).toMatch(/koneksi/i)
+    expect(err.message).toMatch(/connect/i)
   })
 })

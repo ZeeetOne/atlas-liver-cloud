@@ -14,8 +14,8 @@ export default function SummaryCard({ summary }: Props) {
   const burden = num(summary?.tumor_burden_pct)
 
   return (
-    <section className="summary-card" aria-label="Ringkasan hasil">
-      <h2>Ringkasan</h2>
+    <section className="summary-card" aria-label="Results summary">
+      <h2>Summary</h2>
       <dl className="summary-grid">
         <div>
           <dt>Volume liver</dt>
@@ -31,8 +31,8 @@ export default function SummaryCard({ summary }: Props) {
         </div>
       </dl>
       <p className="muted">
-        Model: Res-SE-MAB 3D U-Net. Dice validasi: liver 94.9%, tumor 58.8% (1 kasus validasi).
-        Tumor cenderung under-segmented.
+        Model: Res-SE-MAB 3D U-Net. Validation Dice: liver 94.9%, tumor 58.8% (1 validation case).
+        Tumors tend to be under-segmented.
       </p>
     </section>
   )

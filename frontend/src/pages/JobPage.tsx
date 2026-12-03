@@ -10,19 +10,19 @@ const Viewer = lazy(() => import('../components/Viewer'))
 const POLL_MS = 3000
 
 const STATUS_LABEL: Record<JobStatus, string> = {
-  awaiting_upload: 'Menunggu unggahan',
-  queued: 'Dalam antrean',
-  running: 'Sedang diproses',
-  done: 'Selesai',
-  failed: 'Gagal',
+  awaiting_upload: 'Waiting for upload',
+  queued: 'Queued',
+  running: 'Processing',
+  done: 'Done',
+  failed: 'Failed',
 }
 
 const STAGE_LABEL: Record<JobStage, string> = {
-  downloading: 'Mengunduh file',
-  preprocessing: 'Pra-pemrosesan',
-  inference: 'Inferensi model',
-  postprocessing: 'Pasca-pemrosesan',
-  uploading: 'Mengunggah hasil',
+  downloading: 'Downloading scan',
+  preprocessing: 'Preprocessing',
+  inference: 'Model inference',
+  postprocessing: 'Postprocessing',
+  uploading: 'Uploading results',
 }
 
 export default function JobPage() {
@@ -46,10 +46,10 @@ export default function JobPage() {
       } catch (e) {
         if (!active) return
         if (e instanceof ApiError && e.status === 404) {
-          setError('Job tidak ditemukan atau sudah kedaluwarsa')
+          setError('Job not found or expired.')
           return
         }
-        setError(e instanceof ApiError ? e.message : 'Terjadi kesalahan.')
+        setError(e instanceof ApiError ? e.message : 'Something went wrong.')
       }
       timer = setTimeout(poll, POLL_MS)
     }
@@ -64,9 +64,9 @@ export default function JobPage() {
   return (
     <>
       <p>
-        <Link to="/">&larr; Kembali</Link>
+        <Link to="/">&larr; Back</Link>
       </p>
-      <h1>Status job</h1>
+      <h1>Job status</h1>
       {error && (
         <p className="error" role="alert">
           {error}
@@ -80,19 +80,19 @@ export default function JobPage() {
           <p>
             Status: <span className={`badge ${job.status}`}>{STATUS_LABEL[job.status]}</span>
           </p>
-          {job.stage && job.status === 'running' && <p>Tahap: {STAGE_LABEL[job.stage]}</p>}
+          {job.stage && job.status === 'running' && <p>Stage: {STAGE_LABEL[job.stage]}</p>}
           {job.status === 'running' && (
             <div>
-              <progress value={job.progress ?? 0} max={1} aria-label="Progres pemrosesan" />
+              <progress value={job.progress ?? 0} max={1} aria-label="Processing progress" />
               <span> {Math.round((job.progress ?? 0) * 100)}%</span>
             </div>
           )}
-          {job.status === 'failed' && <p className="error">{job.error ?? 'Pemrosesan gagal.'}</p>}
+          {job.status === 'failed' && <p className="error">{job.error ?? 'Processing failed.'}</p>}
           {job.status === 'done' && (
             <div className="result-slot">
               {job.input_url && job.mask_url ? (
                 <>
-                  <Suspense fallback={<p>Memuat viewer...</p>}>
+                  <Suspense fallback={<p>Loading viewer...</p>}>
                     <Viewer inputUrl={job.input_url} maskUrl={job.mask_url} />
                   </Suspense>
                   <SummaryCard summary={job.summary} />
@@ -102,12 +102,12 @@ export default function JobPage() {
                       href={job.mask_url}
                       download={maskFilename(job.filename)}
                     >
-                      Unduh mask (.nii.gz)
+                      Download mask (.nii.gz)
                     </a>
                   </p>
                 </>
               ) : (
-                <p className="error">Hasil belum tersedia. Coba muat ulang halaman.</p>
+                <p className="error">Results are not available yet. Please reload the page.</p>
               )}
             </div>
           )}

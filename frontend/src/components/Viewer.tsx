@@ -9,13 +9,13 @@ interface Props {
 
 const MODES: { label: string; type: SLICE_TYPE }[] = [
   { label: 'Axial', type: SLICE_TYPE.AXIAL },
-  { label: 'Koronal', type: SLICE_TYPE.CORONAL },
-  { label: 'Sagital', type: SLICE_TYPE.SAGITTAL },
+  { label: 'Coronal', type: SLICE_TYPE.CORONAL },
+  { label: 'Sagittal', type: SLICE_TYPE.SAGITTAL },
   { label: 'Multiplanar', type: SLICE_TYPE.MULTIPLANAR },
   { label: '3D', type: SLICE_TYPE.RENDER },
 ]
 
-const LOAD_ERROR = 'Gagal memuat gambar. Coba muat ulang halaman.'
+const LOAD_ERROR = 'Failed to load the image. Please reload the page.'
 
 /** Label colormap: 0 transparent, 1 green (liver), 2 red (tumor); hidden labels get alpha 0. */
 function labelColormap(showLiver: boolean, showTumor: boolean) {
@@ -120,7 +120,7 @@ export default function Viewer({ inputUrl, maskUrl }: Props) {
 
   return (
     <div className="viewer">
-      <div className="viewer-modes" role="group" aria-label="Mode tampilan">
+      <div className="viewer-modes" role="group" aria-label="View mode">
         {MODES.map((m) => (
           <button
             key={m.label}
@@ -135,17 +135,17 @@ export default function Viewer({ inputUrl, maskUrl }: Props) {
         ))}
       </div>
       <div className="viewer-stage" ref={stageRef}>
-        {loading && <div className="viewer-overlay">Memuat gambar...</div>}
+        {loading && <div className="viewer-overlay">Loading image...</div>}
         {error && (
           <div className="viewer-overlay error" role="alert">
             {error}
           </div>
         )}
       </div>
-      <p className="muted">Scroll / klik untuk geser slice.</p>
+      <p className="muted">Scroll or click to change slice.</p>
       <div className="viewer-controls">
         <label>
-          Opasitas overlay: {Math.round(opacity * 100)}%
+          Overlay opacity: {Math.round(opacity * 100)}%
           <input
             type="range"
             min={0}
