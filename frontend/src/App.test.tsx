@@ -60,6 +60,18 @@ describe('App shell', () => {
     expect(home?.classList.contains('active')).toBe(false)
   })
 
+  it('renders the Home page at /', () => {
+    renderAt('/')
+    expect(container.querySelector('h1')?.textContent).toBe(
+      'Liver & tumor segmentation from 3D MRI, on Google Cloud',
+    )
+  })
+
+  it('renders the Upload page at /upload', () => {
+    renderAt('/upload')
+    expect(container.querySelector('h1')?.textContent).toBe('Liver & Tumor Segmentation from MRI')
+  })
+
   it('renders the Dataset page', () => {
     renderAt('/dataset')
     expect(container.querySelector('h1')?.textContent).toBe('Dataset')

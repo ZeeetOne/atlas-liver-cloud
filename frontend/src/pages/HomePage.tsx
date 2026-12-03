@@ -58,7 +58,9 @@ export default function HomePage() {
               <div>
                 <dt>Recorded example run (im4)</dt>
                 <dd>
-                  <Link to="/example">{stats.exampleRun}</Link>
+                  <Link to="/example" aria-label={`Recorded example run, ${stats.exampleRun}`}>
+                    {stats.exampleRun}
+                  </Link>
                 </dd>
               </div>
             )}
