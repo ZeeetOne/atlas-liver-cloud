@@ -93,11 +93,11 @@ uv run pytest -q -k "not regression"     # test cepat, tanpa model
 ```
 
 Regression test (prediksi `im4.nii.gz` harus ≈ identik dengan prediksi referensi, Dice ≈ 1.0; sekitar 4 menit di CPU)
-butuh model dan repo referensi deep learning:
+butuh model dan clone [repo referensi deep learning](https://github.com/Heroheru/tumour-liver-segmentation-atlas-project):
 
 ```bash
 # model: unduh dari bucket, mis. gcloud storage cp gs://<BUCKET>/models/best.pt ../models/best.pt
-ATLAS_REF_REPO=/path/ke/tumour-liver-segmentation-atlas-project uv run pytest -q tests/test_regression.py
+ATLAS_REF_REPO=/path/to/tumour-liver-segmentation-atlas-project uv run pytest -q tests/test_regression.py
 ```
 
 Prediksi lewat CLI:
@@ -136,8 +136,8 @@ budget + kill switch, Firebase Hosting + smoke test). Setelah penilaian, matikan
 
 ## Model dan hasil
 
-Res-SE-MAB 3D U-Net (Residual + Squeeze-Excitation + Multi-scale Attention Block), dilatih oleh tim Deep Learning
-pada ATLAS Challenge. Pada satu kasus validasi (im4), dibanding baseline 3D U-Net:
+Res-SE-MAB 3D U-Net (Residual + Squeeze-Excitation + Multi-scale Attention Block), dirancang dan dilatih oleh tim
+Deep Learning di repo [tumour-liver-segmentation-atlas-project](https://github.com/Heroheru/tumour-liver-segmentation-atlas-project) pada ATLAS Challenge. Pada satu kasus validasi (im4), dibanding baseline 3D U-Net:
 
 | | Baseline | **Res-SE-MAB** |
 |---|---|---|
@@ -147,3 +147,13 @@ pada ATLAS Challenge. Pada satu kasus validasi (im4), dibanding baseline 3D U-Ne
 Tumor cenderung under-segmented (recall ≈ 0.45). Preprocessing, inference (sliding window 48×192×224), dan
 postprocessing ditulis ulang di `atlas_seg` dan dijaga identik dengan saat training; regression test memastikannya.
 Bobot model (`best.pt`) tidak ada di repo: diambil dari Cloud Storage saat worker start (`MODEL_GCS_URI`).
+
+## Kredit dan lisensi
+
+- **Model:** arsitektur, training, dan bobot model berasal dari repo Deep Learning
+  [Heroheru/tumour-liver-segmentation-atlas-project](https://github.com/Heroheru/tumour-liver-segmentation-atlas-project). Repo ini hanya menulis ulang pipeline inference-nya
+  untuk serving di cloud; bobot model tidak didistribusikan di sini.
+- **Dataset:** ATLAS (A Tumour and Liver Automatic Segmentation dataset), lisensi
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/); sitasi lengkap ada di halaman Dataset
+  aplikasi. Data MRI tidak disimpan di repo ini.
+- **Kode di repo ini:** lisensi [MIT](LICENSE).

@@ -15,7 +15,7 @@ Requested by the user:
 3. "XAI": explain each process step while it runs (A) and explain the model's output (B).
    The user chose A + B and handed the how to us.
 4. A page showing the trained model: training results and the dataset that was used
-   (local copy: `C:\Users\daffa\Downloads\atlas-train-dataset-1.0.1\atlas-train-dataset-1.0.1`).
+   (local copy of the official training set, `atlas-train-dataset-1.0.1`).
 5. An example inference inside the app, so a reviewer can see what the app does without uploading
    or waiting. The user chose to keep the example files in the private bucket (prefix `examples/`)
    rather than as public static files.
