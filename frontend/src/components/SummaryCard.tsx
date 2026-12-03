@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { confidenceView, formatMl, formatPct } from "../format";
+import { SHOW_UNCERTAINTY } from "../features";
 
 interface Props {
   summary: Record<string, unknown> | null;
@@ -13,7 +14,7 @@ export default function SummaryCard({ summary }: Props) {
   const liver = num(summary?.liver_ml);
   const tumor = num(summary?.tumor_ml);
   const burden = num(summary?.tumor_burden_pct);
-  const confidence = confidenceView(summary);
+  const confidence = SHOW_UNCERTAINTY ? confidenceView(summary) : null;
 
   return (
     <section className="summary-card" aria-label="Results summary">

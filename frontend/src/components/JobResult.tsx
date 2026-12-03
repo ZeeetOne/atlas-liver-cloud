@@ -4,6 +4,7 @@ import type { JobView } from '../api'
 import ResultDownloads from './ResultDownloads'
 import StepList from './StepList'
 import SummaryCard from './SummaryCard'
+import { SHOW_UNCERTAINTY } from '../features'
 
 const Viewer = lazy(() => import('./Viewer'))
 
@@ -38,6 +39,7 @@ export default function JobResult({
   inputDownloadLabel,
   downloadsHint,
 }: Props) {
+  const uncertaintyUrl = SHOW_UNCERTAINTY ? urls?.uncertaintyUrl : undefined
   return (
     <>
       <details className="breakdown" open={breakdownOpen}>
@@ -48,13 +50,13 @@ export default function JobResult({
         {urls ? (
           <>
             <Suspense fallback={<p>Loading viewer...</p>}>
-              <Viewer inputUrl={urls.inputUrl} maskUrl={urls.maskUrl} uncertaintyUrl={urls.uncertaintyUrl} />
+              <Viewer inputUrl={urls.inputUrl} maskUrl={urls.maskUrl} uncertaintyUrl={uncertaintyUrl} />
             </Suspense>
             <SummaryCard summary={job.summary} />
             <ResultDownloads
               filename={job.filename}
               maskUrl={urls.maskUrl}
-              uncertaintyUrl={urls.uncertaintyUrl}
+              uncertaintyUrl={uncertaintyUrl}
               inputUrl={inputDownloadLabel ? urls.inputUrl : undefined}
               inputLabel={inputDownloadLabel}
             />
