@@ -1,15 +1,12 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError, getJob } from '../api'
 import CaseBadge from '../components/CaseBadge'
 import ElapsedTimer from '../components/ElapsedTimer'
-import ResultDownloads from '../components/ResultDownloads'
+import JobResult from '../components/JobResult'
 import StepList from '../components/StepList'
-import SummaryCard from '../components/SummaryCard'
 import { explainStage } from '../explain'
 import type { JobStage, JobStatus, JobView } from '../api'
-
-const Viewer = lazy(() => import('../components/Viewer'))
 
 const POLL_MS = 3000
 
@@ -102,35 +99,19 @@ function JobDetails({ id }: { id: string | undefined }) {
               <ExplainPanel job={job} />
             </>
           )}
-          {job.status === 'done' && (
-            <details className="breakdown">
-              <summary>Processing breakdown</summary>
-              <StepList job={job} observed={observed} />
-            </details>
-          )}
           {job.status === 'failed' && <p className="error">{job.error ?? 'Processing failed.'}</p>}
           {job.status === 'done' && (
-            <div className="result-slot">
-              {job.input_url && job.mask_url ? (
-                <>
-                  <Suspense fallback={<p>Loading viewer...</p>}>
-                    <Viewer
-                      inputUrl={job.input_url}
-                      maskUrl={job.mask_url}
-                      uncertaintyUrl={job.uncertainty_url}
-                    />
-                  </Suspense>
-                  <SummaryCard summary={job.summary} />
-                  <ResultDownloads
-                    filename={job.filename}
-                    maskUrl={job.mask_url}
-                    uncertaintyUrl={job.uncertainty_url}
-                  />
-                </>
-              ) : (
+            <JobResult
+              job={job}
+              urls={
+                job.input_url && job.mask_url
+                  ? { inputUrl: job.input_url, maskUrl: job.mask_url, uncertaintyUrl: job.uncertainty_url }
+                  : null
+              }
+              unavailable={
                 <p className="error">Results are not available yet. Please reload the page.</p>
-              )}
-            </div>
+              }
+            />
           )}
         </section>
       )}
