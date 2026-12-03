@@ -1,7 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError, getJob } from '../api'
+import CaseBadge from '../components/CaseBadge'
+import ElapsedTimer from '../components/ElapsedTimer'
+import StepList from '../components/StepList'
 import SummaryCard from '../components/SummaryCard'
+import { explainStage } from '../explain'
 import { maskFilename } from '../format'
 import type { JobStage, JobStatus, JobView } from '../api'
 
@@ -17,18 +21,20 @@ const STATUS_LABEL: Record<JobStatus, string> = {
   failed: 'Failed',
 }
 
-const STAGE_LABEL: Record<JobStage, string> = {
-  downloading: 'Downloading scan',
-  preprocessing: 'Preprocessing',
-  inference: 'Model inference',
-  postprocessing: 'Postprocessing',
-  uploading: 'Uploading results',
+type Observed = Partial<Record<JobStage, number>>
+
+/** Remember when each stage started (server time if known, else now), the first time we see it. */
+function observeStage(prev: Observed, j: JobView): Observed {
+  if (!j.stage || prev[j.stage] !== undefined) return prev
+  const server = j.stage_started_at ? Date.parse(j.stage_started_at) : Number.NaN
+  return { ...prev, [j.stage]: Number.isFinite(server) ? server : Date.now() }
 }
 
 export default function JobPage() {
   const { id } = useParams()
   const [job, setJob] = useState<JobView | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [observed, setObserved] = useState<Observed>({})
 
   useEffect(() => {
     if (!id) return
@@ -41,6 +47,7 @@ export default function JobPage() {
         const j = await getJob(jobId)
         if (!active) return
         setJob(j)
+        setObserved((prev) => observeStage(prev, j))
         setError(null)
         if (j.status === 'done' || j.status === 'failed') return
       } catch (e) {
@@ -74,18 +81,27 @@ export default function JobPage() {
       )}
       {job && (
         <section>
-          <p>
-            <strong>{job.filename}</strong>
-          </p>
+          <div className="job-head">
+            <div className="job-file">
+              <strong>{job.filename}</strong>
+              <CaseBadge filename={job.filename} />
+            </div>
+            <ElapsedTimer job={job} />
+          </div>
           <p>
             Status: <span className={`badge ${job.status}`}>{STATUS_LABEL[job.status]}</span>
           </p>
-          {job.stage && job.status === 'running' && <p>Stage: {STAGE_LABEL[job.stage]}</p>}
-          {job.status === 'running' && (
-            <div>
-              <progress value={job.progress ?? 0} max={1} aria-label="Processing progress" />
-              <span> {Math.round((job.progress ?? 0) * 100)}%</span>
-            </div>
+          {(job.status === 'queued' || job.status === 'running') && (
+            <>
+              <StepList job={job} observed={observed} />
+              <ExplainPanel job={job} />
+            </>
+          )}
+          {job.status === 'done' && (
+            <details className="breakdown">
+              <summary>Processing breakdown</summary>
+              <StepList job={job} observed={observed} />
+            </details>
           )}
           {job.status === 'failed' && <p className="error">{job.error ?? 'Processing failed.'}</p>}
           {job.status === 'done' && (
@@ -114,5 +130,17 @@ export default function JobPage() {
         </section>
       )}
     </>
+  )
+}
+
+function ExplainPanel({ job }: { job: JobView }) {
+  const stage = job.status === 'running' && job.stage ? job.stage : 'queued'
+  const { title, body } = explainStage(stage, job.pipeline_info ?? null)
+  return (
+    <section className="explain" aria-live="polite">
+      <h2>What is happening now</h2>
+      <p className="explain-title">{title}</p>
+      <p>{body}</p>
+    </section>
   )
 }

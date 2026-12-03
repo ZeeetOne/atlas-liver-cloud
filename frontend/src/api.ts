@@ -54,6 +54,24 @@ export interface JobView {
   finished_at: string | null
   input_url?: string
   mask_url?: string
+  uncertainty_url?: string
+  started_at?: string | null
+  stage_started_at?: string | null
+  /** Seconds per stage; only present once the job is done. */
+  timings?: Partial<Record<JobStage, number>> | null
+  /** Set once inference starts; shapes and spacings are in z,y,x order. */
+  pipeline_info?: PipelineInfo | null
+  model_epoch?: number | null
+}
+
+export interface PipelineInfo {
+  input_shape: number[]
+  input_spacing: number[]
+  crop_shape: number[]
+  resampled_shape: number[]
+  target_spacing: number[]
+  patch: number[]
+  n_windows: number
 }
 
 /** Client-side pre-check; returns an English error message or null if OK. */
