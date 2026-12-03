@@ -1,0 +1,1038 @@
+{
+  "generated_at": "2026-12-03T10:36:38+00:00",
+  "model_epoch": 42,
+  "sources": {
+    "model": "best.pt",
+    "log": "log.csv",
+    "split": "split.json",
+    "train_defaults": "train.py",
+    "readme": "README.md",
+    "dataset": "dataset.json",
+    "patient_info": "patient_info_train.json",
+    "labels": "labelsTr/lbN.nii.gz"
+  },
+  "training": {
+    "epochs_logged": 46,
+    "best_epoch": 42,
+    "config": {
+      "patch": {
+        "value": [
+          48,
+          192,
+          224
+        ],
+        "source": "best.pt (patch key)"
+      },
+      "batch": {
+        "value": 2,
+        "source": "train.py defaults"
+      },
+      "iters": {
+        "value": 250,
+        "source": "train.py defaults",
+        "note": "iterations per epoch"
+      },
+      "lr": {
+        "value": 0.01,
+        "source": "train.py defaults; matches log.csv epoch 0"
+      },
+      "lr_schedule": {
+        "value": "poly: lr = 0.01 * (1 - epoch / epochs) ** 0.9",
+        "source": "train.py",
+        "note": "SGD, Nesterov momentum 0.99, weight decay 3e-5"
+      },
+      "planned_epochs": {
+        "value": 50,
+        "source": "README training command (--epochs 50); matches the log.csv lr column",
+        "note": "train.py default is 100"
+      },
+      "loss": {
+        "value": "Cross-entropy + soft Dice (liver, tumor)",
+        "source": "train.py (DiceCELoss)"
+      },
+      "hardware": {
+        "value": "GPU node, CCUB cluster, mixed precision (fp16 autocast); median 154 s/epoch",
+        "source": "README.md; seconds from log.csv"
+      }
+    },
+    "log": [
+      {
+        "epoch": 0,
+        "lr": 0.01,
+        "train_loss": 1.0846,
+        "val_loss": 1.0467,
+        "dice_liver": 0.5681,
+        "dice_tumor": 0.0,
+        "seconds": 175
+      },
+      {
+        "epoch": 1,
+        "lr": 0.00982,
+        "train_loss": 0.9074,
+        "val_loss": 0.9569,
+        "dice_liver": 0.6566,
+        "dice_tumor": 0.0,
+        "seconds": 154
+      },
+      {
+        "epoch": 2,
+        "lr": 0.00964,
+        "train_loss": 0.8596,
+        "val_loss": 0.8986,
+        "dice_liver": 0.6559,
+        "dice_tumor": 0.2269,
+        "seconds": 154
+      },
+      {
+        "epoch": 3,
+        "lr": 0.00946,
+        "train_loss": 0.8249,
+        "val_loss": 0.869,
+        "dice_liver": 0.6964,
+        "dice_tumor": 0.3013,
+        "seconds": 154
+      },
+      {
+        "epoch": 4,
+        "lr": 0.00928,
+        "train_loss": 0.7848,
+        "val_loss": 0.834,
+        "dice_liver": 0.7204,
+        "dice_tumor": 0.3699,
+        "seconds": 154
+      },
+      {
+        "epoch": 5,
+        "lr": 0.0091,
+        "train_loss": 0.72,
+        "val_loss": 0.78,
+        "dice_liver": 0.7303,
+        "dice_tumor": 0.4668,
+        "seconds": 154
+      },
+      {
+        "epoch": 6,
+        "lr": 0.00891,
+        "train_loss": 0.7143,
+        "val_loss": 0.7888,
+        "dice_liver": 0.7124,
+        "dice_tumor": 0.3677,
+        "seconds": 154
+      },
+      {
+        "epoch": 7,
+        "lr": 0.00873,
+        "train_loss": 0.6848,
+        "val_loss": 0.7992,
+        "dice_liver": 0.7237,
+        "dice_tumor": 0.3603,
+        "seconds": 154
+      },
+      {
+        "epoch": 8,
+        "lr": 0.00855,
+        "train_loss": 0.6912,
+        "val_loss": 0.7279,
+        "dice_liver": 0.7488,
+        "dice_tumor": 0.4673,
+        "seconds": 154
+      },
+      {
+        "epoch": 9,
+        "lr": 0.00836,
+        "train_loss": 0.6221,
+        "val_loss": 0.6955,
+        "dice_liver": 0.7622,
+        "dice_tumor": 0.5572,
+        "seconds": 154
+      },
+      {
+        "epoch": 10,
+        "lr": 0.00818,
+        "train_loss": 0.6206,
+        "val_loss": 0.6926,
+        "dice_liver": 0.749,
+        "dice_tumor": 0.6001,
+        "seconds": 155
+      },
+      {
+        "epoch": 11,
+        "lr": 0.008,
+        "train_loss": 0.5897,
+        "val_loss": 0.7388,
+        "dice_liver": 0.7579,
+        "dice_tumor": 0.4493,
+        "seconds": 154
+      },
+      {
+        "epoch": 12,
+        "lr": 0.00781,
+        "train_loss": 0.5487,
+        "val_loss": 0.7107,
+        "dice_liver": 0.766,
+        "dice_tumor": 0.5559,
+        "seconds": 155
+      },
+      {
+        "epoch": 13,
+        "lr": 0.00763,
+        "train_loss": 0.5437,
+        "val_loss": 0.7243,
+        "dice_liver": 0.7768,
+        "dice_tumor": 0.5282,
+        "seconds": 154
+      },
+      {
+        "epoch": 14,
+        "lr": 0.00744,
+        "train_loss": 0.5339,
+        "val_loss": 0.6854,
+        "dice_liver": 0.7772,
+        "dice_tumor": 0.545,
+        "seconds": 154
+      },
+      {
+        "epoch": 15,
+        "lr": 0.00725,
+        "train_loss": 0.5387,
+        "val_loss": 0.6904,
+        "dice_liver": 0.7763,
+        "dice_tumor": 0.4753,
+        "seconds": 154
+      },
+      {
+        "epoch": 16,
+        "lr": 0.00707,
+        "train_loss": 0.5225,
+        "val_loss": 0.6772,
+        "dice_liver": 0.7884,
+        "dice_tumor": 0.6178,
+        "seconds": 154
+      },
+      {
+        "epoch": 17,
+        "lr": 0.00688,
+        "train_loss": 0.5256,
+        "val_loss": 0.6477,
+        "dice_liver": 0.7967,
+        "dice_tumor": 0.5959,
+        "seconds": 154
+      },
+      {
+        "epoch": 18,
+        "lr": 0.00669,
+        "train_loss": 0.5086,
+        "val_loss": 0.6537,
+        "dice_liver": 0.789,
+        "dice_tumor": 0.5324,
+        "seconds": 155
+      },
+      {
+        "epoch": 19,
+        "lr": 0.0065,
+        "train_loss": 0.4836,
+        "val_loss": 0.6711,
+        "dice_liver": 0.786,
+        "dice_tumor": 0.554,
+        "seconds": 155
+      },
+      {
+        "epoch": 20,
+        "lr": 0.00631,
+        "train_loss": 0.5206,
+        "val_loss": 0.7497,
+        "dice_liver": 0.7594,
+        "dice_tumor": 0.5348,
+        "seconds": 154
+      },
+      {
+        "epoch": 21,
+        "lr": 0.00612,
+        "train_loss": 0.4744,
+        "val_loss": 0.6039,
+        "dice_liver": 0.802,
+        "dice_tumor": 0.6402,
+        "seconds": 154
+      },
+      {
+        "epoch": 22,
+        "lr": 0.00593,
+        "train_loss": 0.4703,
+        "val_loss": 0.599,
+        "dice_liver": 0.7979,
+        "dice_tumor": 0.6285,
+        "seconds": 155
+      },
+      {
+        "epoch": 23,
+        "lr": 0.00574,
+        "train_loss": 0.4518,
+        "val_loss": 0.5963,
+        "dice_liver": 0.8038,
+        "dice_tumor": 0.6652,
+        "seconds": 155
+      },
+      {
+        "epoch": 24,
+        "lr": 0.00555,
+        "train_loss": 0.4736,
+        "val_loss": 0.5164,
+        "dice_liver": 0.8174,
+        "dice_tumor": 0.7405,
+        "seconds": 154
+      },
+      {
+        "epoch": 25,
+        "lr": 0.00536,
+        "train_loss": 0.4453,
+        "val_loss": 0.5691,
+        "dice_liver": 0.821,
+        "dice_tumor": 0.7075,
+        "seconds": 155
+      },
+      {
+        "epoch": 26,
+        "lr": 0.00517,
+        "train_loss": 0.4502,
+        "val_loss": 0.5731,
+        "dice_liver": 0.8132,
+        "dice_tumor": 0.7158,
+        "seconds": 154
+      },
+      {
+        "epoch": 27,
+        "lr": 0.00497,
+        "train_loss": 0.4242,
+        "val_loss": 0.6284,
+        "dice_liver": 0.8002,
+        "dice_tumor": 0.6059,
+        "seconds": 154
+      },
+      {
+        "epoch": 28,
+        "lr": 0.00478,
+        "train_loss": 0.4266,
+        "val_loss": 0.5853,
+        "dice_liver": 0.8218,
+        "dice_tumor": 0.6865,
+        "seconds": 155
+      },
+      {
+        "epoch": 29,
+        "lr": 0.00458,
+        "train_loss": 0.4061,
+        "val_loss": 0.558,
+        "dice_liver": 0.8152,
+        "dice_tumor": 0.692,
+        "seconds": 154
+      },
+      {
+        "epoch": 30,
+        "lr": 0.00438,
+        "train_loss": 0.3977,
+        "val_loss": 0.5914,
+        "dice_liver": 0.8157,
+        "dice_tumor": 0.6518,
+        "seconds": 154
+      },
+      {
+        "epoch": 31,
+        "lr": 0.00419,
+        "train_loss": 0.3961,
+        "val_loss": 0.5645,
+        "dice_liver": 0.8158,
+        "dice_tumor": 0.7124,
+        "seconds": 154
+      },
+      {
+        "epoch": 32,
+        "lr": 0.00399,
+        "train_loss": 0.3932,
+        "val_loss": 0.5767,
+        "dice_liver": 0.8076,
+        "dice_tumor": 0.6996,
+        "seconds": 155
+      },
+      {
+        "epoch": 33,
+        "lr": 0.00379,
+        "train_loss": 0.381,
+        "val_loss": 0.5501,
+        "dice_liver": 0.8279,
+        "dice_tumor": 0.7389,
+        "seconds": 155
+      },
+      {
+        "epoch": 34,
+        "lr": 0.00359,
+        "train_loss": 0.3779,
+        "val_loss": 0.5458,
+        "dice_liver": 0.8226,
+        "dice_tumor": 0.7234,
+        "seconds": 155
+      },
+      {
+        "epoch": 35,
+        "lr": 0.00338,
+        "train_loss": 0.3623,
+        "val_loss": 0.5359,
+        "dice_liver": 0.8186,
+        "dice_tumor": 0.707,
+        "seconds": 155
+      },
+      {
+        "epoch": 36,
+        "lr": 0.00318,
+        "train_loss": 0.3515,
+        "val_loss": 0.5841,
+        "dice_liver": 0.8268,
+        "dice_tumor": 0.6782,
+        "seconds": 155
+      },
+      {
+        "epoch": 37,
+        "lr": 0.00297,
+        "train_loss": 0.3675,
+        "val_loss": 0.5324,
+        "dice_liver": 0.8253,
+        "dice_tumor": 0.7154,
+        "seconds": 155
+      },
+      {
+        "epoch": 38,
+        "lr": 0.00277,
+        "train_loss": 0.3534,
+        "val_loss": 0.5401,
+        "dice_liver": 0.8226,
+        "dice_tumor": 0.7455,
+        "seconds": 154
+      },
+      {
+        "epoch": 39,
+        "lr": 0.00256,
+        "train_loss": 0.3473,
+        "val_loss": 0.4776,
+        "dice_liver": 0.8333,
+        "dice_tumor": 0.7683,
+        "seconds": 155
+      },
+      {
+        "epoch": 40,
+        "lr": 0.00235,
+        "train_loss": 0.3485,
+        "val_loss": 0.511,
+        "dice_liver": 0.8287,
+        "dice_tumor": 0.7247,
+        "seconds": 155
+      },
+      {
+        "epoch": 41,
+        "lr": 0.00214,
+        "train_loss": 0.3283,
+        "val_loss": 0.5276,
+        "dice_liver": 0.8344,
+        "dice_tumor": 0.7368,
+        "seconds": 155
+      },
+      {
+        "epoch": 42,
+        "lr": 0.00192,
+        "train_loss": 0.3132,
+        "val_loss": 0.4743,
+        "dice_liver": 0.8292,
+        "dice_tumor": 0.7843,
+        "seconds": 155
+      },
+      {
+        "epoch": 43,
+        "lr": 0.0017,
+        "train_loss": 0.3108,
+        "val_loss": 0.5197,
+        "dice_liver": 0.8299,
+        "dice_tumor": 0.7387,
+        "seconds": 155
+      },
+      {
+        "epoch": 44,
+        "lr": 0.00148,
+        "train_loss": 0.3291,
+        "val_loss": 0.5323,
+        "dice_liver": 0.8243,
+        "dice_tumor": 0.7162,
+        "seconds": 154
+      },
+      {
+        "epoch": 45,
+        "lr": 0.00126,
+        "train_loss": 0.3012,
+        "val_loss": 0.4757,
+        "dice_liver": 0.8366,
+        "dice_tumor": 0.7712,
+        "seconds": 154
+      }
+    ]
+  },
+  "dataset": {
+    "n_cases": 60,
+    "licence": "CC BY-NC-SA 4.0",
+    "citation": {
+      "text": "Quinton et al., 2023. A Tumour and Liver Automatic Segmentation (ATLAS) Dataset on Contrast-Enhanced Magnetic Resonance Imaging for Hepatocellular Carcinoma. Data 8(5), 79.",
+      "doi": "https://doi.org/10.3390/data8050079",
+      "source": "README.md (reference repo)"
+    },
+    "split": {
+      "train": 52,
+      "heldout": 8
+    },
+    "scanners": {
+      "Aera": 27,
+      "MAGNETOM Sola": 4,
+      "OPTIMA MR360": 1,
+      "Optima MR450w": 1,
+      "SIGNA Explorer": 2,
+      "SIGNA Voyager": 1,
+      "Signa HDxt": 2,
+      "Skyra": 13,
+      "TrioTim": 9
+    },
+    "sequences": {
+      "LAVA": 5,
+      "LAVA FLEX": 2,
+      "VIBE": 24,
+      "VIBE CAIPIRINHA": 22,
+      "VIBE TWIST": 7
+    },
+    "phases": {
+      "arterial": 33,
+      "delayed": 8,
+      "no contrast agent": 2,
+      "portal": 10,
+      "unkown": 7
+    },
+    "spacing": {
+      "z": {
+        "min": 2.0,
+        "max": 4.0
+      },
+      "y": {
+        "min": 0.6836,
+        "max": 1.4062
+      },
+      "x": {
+        "min": 0.6836,
+        "max": 1.4062
+      }
+    },
+    "cases": [
+      {
+        "id": "im0",
+        "liver_ml": 1320.727,
+        "tumor_ml": 451.18,
+        "burden_pct": 25.463,
+        "split": "train"
+      },
+      {
+        "id": "im1",
+        "liver_ml": 924.087,
+        "tumor_ml": 1128.158,
+        "burden_pct": 54.972,
+        "split": "train"
+      },
+      {
+        "id": "im2",
+        "liver_ml": 2156.611,
+        "tumor_ml": 283.867,
+        "burden_pct": 11.632,
+        "split": "train"
+      },
+      {
+        "id": "im3",
+        "liver_ml": 1348.993,
+        "tumor_ml": 189.575,
+        "burden_pct": 12.322,
+        "split": "train"
+      },
+      {
+        "id": "im4",
+        "liver_ml": 1851.832,
+        "tumor_ml": 185.827,
+        "burden_pct": 9.12,
+        "split": "heldout"
+      },
+      {
+        "id": "im5",
+        "liver_ml": 1545.028,
+        "tumor_ml": 81.389,
+        "burden_pct": 5.004,
+        "split": "train"
+      },
+      {
+        "id": "im6",
+        "liver_ml": 2676.18,
+        "tumor_ml": 99.561,
+        "burden_pct": 3.587,
+        "split": "train"
+      },
+      {
+        "id": "im7",
+        "liver_ml": 1752.036,
+        "tumor_ml": 161.622,
+        "burden_pct": 8.446,
+        "split": "train"
+      },
+      {
+        "id": "im8",
+        "liver_ml": 1788.421,
+        "tumor_ml": 1118.838,
+        "burden_pct": 38.484,
+        "split": "train"
+      },
+      {
+        "id": "im9",
+        "liver_ml": 1647.643,
+        "tumor_ml": 34.798,
+        "burden_pct": 2.068,
+        "split": "train"
+      },
+      {
+        "id": "im10",
+        "liver_ml": 1927.738,
+        "tumor_ml": 545.614,
+        "burden_pct": 22.06,
+        "split": "train"
+      },
+      {
+        "id": "im11",
+        "liver_ml": 1730.839,
+        "tumor_ml": 244.903,
+        "burden_pct": 12.395,
+        "split": "train"
+      },
+      {
+        "id": "im12",
+        "liver_ml": 1306.072,
+        "tumor_ml": 416.44,
+        "burden_pct": 24.176,
+        "split": "heldout"
+      },
+      {
+        "id": "im13",
+        "liver_ml": 1959.412,
+        "tumor_ml": 131.475,
+        "burden_pct": 6.288,
+        "split": "train"
+      },
+      {
+        "id": "im14",
+        "liver_ml": 1667.117,
+        "tumor_ml": 195.21,
+        "burden_pct": 10.482,
+        "split": "train"
+      },
+      {
+        "id": "im15",
+        "liver_ml": 1478.643,
+        "tumor_ml": 221.361,
+        "burden_pct": 13.021,
+        "split": "train"
+      },
+      {
+        "id": "im16",
+        "liver_ml": 2280.721,
+        "tumor_ml": 17.305,
+        "burden_pct": 0.753,
+        "split": "heldout"
+      },
+      {
+        "id": "im17",
+        "liver_ml": 1245.573,
+        "tumor_ml": 48.71,
+        "burden_pct": 3.763,
+        "split": "train"
+      },
+      {
+        "id": "im18",
+        "liver_ml": 1436.263,
+        "tumor_ml": 234.309,
+        "burden_pct": 14.026,
+        "split": "train"
+      },
+      {
+        "id": "im19",
+        "liver_ml": 1455.83,
+        "tumor_ml": 778.25,
+        "burden_pct": 34.835,
+        "split": "train"
+      },
+      {
+        "id": "im20",
+        "liver_ml": 1987.814,
+        "tumor_ml": 606.492,
+        "burden_pct": 23.378,
+        "split": "train"
+      },
+      {
+        "id": "im21",
+        "liver_ml": 1452.986,
+        "tumor_ml": 698.865,
+        "burden_pct": 32.477,
+        "split": "train"
+      },
+      {
+        "id": "im22",
+        "liver_ml": 1319.414,
+        "tumor_ml": 65.107,
+        "burden_pct": 4.703,
+        "split": "train"
+      },
+      {
+        "id": "im23",
+        "liver_ml": 1847.213,
+        "tumor_ml": 1619.212,
+        "burden_pct": 46.711,
+        "split": "heldout"
+      },
+      {
+        "id": "im24",
+        "liver_ml": 1329.68,
+        "tumor_ml": 343.43,
+        "burden_pct": 20.526,
+        "split": "train"
+      },
+      {
+        "id": "im25",
+        "liver_ml": 1662.715,
+        "tumor_ml": 92.974,
+        "burden_pct": 5.296,
+        "split": "train"
+      },
+      {
+        "id": "im26",
+        "liver_ml": 1859.359,
+        "tumor_ml": 10.274,
+        "burden_pct": 0.55,
+        "split": "train"
+      },
+      {
+        "id": "im27",
+        "liver_ml": 923.002,
+        "tumor_ml": 40.697,
+        "burden_pct": 4.223,
+        "split": "heldout"
+      },
+      {
+        "id": "im28",
+        "liver_ml": 934.554,
+        "tumor_ml": 40.236,
+        "burden_pct": 4.128,
+        "split": "train"
+      },
+      {
+        "id": "im29",
+        "liver_ml": 1737.866,
+        "tumor_ml": 790.532,
+        "burden_pct": 31.266,
+        "split": "train"
+      },
+      {
+        "id": "im30",
+        "liver_ml": 1343.94,
+        "tumor_ml": 134.869,
+        "burden_pct": 9.12,
+        "split": "train"
+      },
+      {
+        "id": "im31",
+        "liver_ml": 1549.873,
+        "tumor_ml": 136.094,
+        "burden_pct": 8.072,
+        "split": "train"
+      },
+      {
+        "id": "im32",
+        "liver_ml": 1227.489,
+        "tumor_ml": 84.821,
+        "burden_pct": 6.463,
+        "split": "train"
+      },
+      {
+        "id": "im33",
+        "liver_ml": 1444.375,
+        "tumor_ml": 445.091,
+        "burden_pct": 23.556,
+        "split": "heldout"
+      },
+      {
+        "id": "im34",
+        "liver_ml": 2148.477,
+        "tumor_ml": 229.96,
+        "burden_pct": 9.669,
+        "split": "train"
+      },
+      {
+        "id": "im35",
+        "liver_ml": 2403.623,
+        "tumor_ml": 218.195,
+        "burden_pct": 8.322,
+        "split": "train"
+      },
+      {
+        "id": "im36",
+        "liver_ml": 1346.543,
+        "tumor_ml": 1710.559,
+        "burden_pct": 55.954,
+        "split": "train"
+      },
+      {
+        "id": "im37",
+        "liver_ml": 2781.393,
+        "tumor_ml": 220.537,
+        "burden_pct": 7.346,
+        "split": "train"
+      },
+      {
+        "id": "im38",
+        "liver_ml": 1847.562,
+        "tumor_ml": 166.055,
+        "burden_pct": 8.247,
+        "split": "train"
+      },
+      {
+        "id": "im39",
+        "liver_ml": 1063.806,
+        "tumor_ml": 61.195,
+        "burden_pct": 5.44,
+        "split": "train"
+      },
+      {
+        "id": "im40",
+        "liver_ml": 1619.987,
+        "tumor_ml": 79.728,
+        "burden_pct": 4.691,
+        "split": "train"
+      },
+      {
+        "id": "im41",
+        "liver_ml": 1918.148,
+        "tumor_ml": 185.035,
+        "burden_pct": 8.798,
+        "split": "train"
+      },
+      {
+        "id": "im42",
+        "liver_ml": 2177.175,
+        "tumor_ml": 120.487,
+        "burden_pct": 5.244,
+        "split": "train"
+      },
+      {
+        "id": "im43",
+        "liver_ml": 1475.004,
+        "tumor_ml": 1002.669,
+        "burden_pct": 40.468,
+        "split": "train"
+      },
+      {
+        "id": "im44",
+        "liver_ml": 1658.251,
+        "tumor_ml": 62.882,
+        "burden_pct": 3.654,
+        "split": "train"
+      },
+      {
+        "id": "im45",
+        "liver_ml": 1537.328,
+        "tumor_ml": 283.063,
+        "burden_pct": 15.55,
+        "split": "train"
+      },
+      {
+        "id": "im46",
+        "liver_ml": 1141.787,
+        "tumor_ml": 285.168,
+        "burden_pct": 19.984,
+        "split": "train"
+      },
+      {
+        "id": "im47",
+        "liver_ml": 2132.317,
+        "tumor_ml": 1794.073,
+        "burden_pct": 45.693,
+        "split": "heldout"
+      },
+      {
+        "id": "im48",
+        "liver_ml": 2583.98,
+        "tumor_ml": 472.103,
+        "burden_pct": 15.448,
+        "split": "train"
+      },
+      {
+        "id": "im49",
+        "liver_ml": 1874.05,
+        "tumor_ml": 47.652,
+        "burden_pct": 2.48,
+        "split": "train"
+      },
+      {
+        "id": "im50",
+        "liver_ml": 1427.913,
+        "tumor_ml": 45.979,
+        "burden_pct": 3.12,
+        "split": "train"
+      },
+      {
+        "id": "im51",
+        "liver_ml": 2059.592,
+        "tumor_ml": 2.575,
+        "burden_pct": 0.125,
+        "split": "train"
+      },
+      {
+        "id": "im52",
+        "liver_ml": 1516.655,
+        "tumor_ml": 331.728,
+        "burden_pct": 17.947,
+        "split": "train"
+      },
+      {
+        "id": "im53",
+        "liver_ml": 940.999,
+        "tumor_ml": 221.063,
+        "burden_pct": 19.023,
+        "split": "train"
+      },
+      {
+        "id": "im54",
+        "liver_ml": 2010.756,
+        "tumor_ml": 19.361,
+        "burden_pct": 0.954,
+        "split": "train"
+      },
+      {
+        "id": "im55",
+        "liver_ml": 1598.241,
+        "tumor_ml": 1175.604,
+        "burden_pct": 42.382,
+        "split": "heldout"
+      },
+      {
+        "id": "im56",
+        "liver_ml": 2350.224,
+        "tumor_ml": 400.633,
+        "burden_pct": 14.564,
+        "split": "train"
+      },
+      {
+        "id": "im57",
+        "liver_ml": 1952.557,
+        "tumor_ml": 2188.37,
+        "burden_pct": 52.847,
+        "split": "train"
+      },
+      {
+        "id": "im58",
+        "liver_ml": 1719.65,
+        "tumor_ml": 15.361,
+        "burden_pct": 0.885,
+        "split": "train"
+      },
+      {
+        "id": "im59",
+        "liver_ml": 2241.976,
+        "tumor_ml": 144.951,
+        "burden_pct": 6.073,
+        "split": "train"
+      }
+    ]
+  },
+  "evaluation": {
+    "method": "Our pipeline (segment()) vs labelsTr. Liver = labels 1+2 (whole liver incl. tumour, as in the ATLAS evaluation script); Tumour = label 2; dice_liver_parenchyma = label 1 only (secondary). Full-volume Dice in the original label geometry; mean and population std over the 8 held-out cases. Both masks empty counts as 1.0.",
+    "cases": [
+      {
+        "id": "im4",
+        "dice_liver": 0.9491,
+        "dice_tumor": 0.5879,
+        "dice_liver_parenchyma": 0.9168,
+        "tumor_ml_true": 185.827,
+        "tumor_ml_pred": 95.989
+      },
+      {
+        "id": "im12",
+        "dice_liver": 0.9491,
+        "dice_tumor": 0.6626,
+        "dice_liver_parenchyma": 0.8842,
+        "tumor_ml_true": 416.44,
+        "tumor_ml_pred": 438.241
+      },
+      {
+        "id": "im16",
+        "dice_liver": 0.9447,
+        "dice_tumor": 0.0106,
+        "dice_liver_parenchyma": 0.9417,
+        "tumor_ml_true": 17.305,
+        "tumor_ml_pred": 125.362
+      },
+      {
+        "id": "im23",
+        "dice_liver": 0.925,
+        "dice_tumor": 0.8445,
+        "dice_liver_parenchyma": 0.712,
+        "tumor_ml_true": 1619.212,
+        "tumor_ml_pred": 1851.973
+      },
+      {
+        "id": "im27",
+        "dice_liver": 0.949,
+        "dice_tumor": 0.797,
+        "dice_liver_parenchyma": 0.9391,
+        "tumor_ml_true": 40.697,
+        "tumor_ml_pred": 33.969
+      },
+      {
+        "id": "im33",
+        "dice_liver": 0.957,
+        "dice_tumor": 0.7413,
+        "dice_liver_parenchyma": 0.874,
+        "tumor_ml_true": 445.091,
+        "tumor_ml_pred": 371.345
+      },
+      {
+        "id": "im47",
+        "dice_liver": 0.8808,
+        "dice_tumor": 0.5117,
+        "dice_liver_parenchyma": 0.3482,
+        "tumor_ml_true": 1794.073,
+        "tumor_ml_pred": 2552.003
+      },
+      {
+        "id": "im55",
+        "dice_liver": 0.9495,
+        "dice_tumor": 0.851,
+        "dice_liver_parenchyma": 0.8132,
+        "tumor_ml_true": 1175.604,
+        "tumor_ml_pred": 1185.802
+      }
+    ],
+    "mean": {
+      "dice_liver": 0.938,
+      "dice_tumor": 0.6258,
+      "dice_liver_parenchyma": 0.8036
+    },
+    "std": {
+      "dice_liver": 0.0233,
+      "dice_tumor": 0.2587,
+      "dice_liver_parenchyma": 0.1863
+    },
+    "readme_im4": {
+      "baseline": {
+        "liver": 0.934,
+        "tumor": 0.439
+      },
+      "resmab": {
+        "liver": 0.949,
+        "tumor": 0.588
+      }
+    }
+  }
+}

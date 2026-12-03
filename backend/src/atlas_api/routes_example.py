@@ -14,7 +14,9 @@ EXAMPLE_NAME = "im4"
 def example(request: Request) -> dict:
     st = request.app.state
     prefix = st.settings.example_prefix
-    if not st.blobs.exists(prefix + "input.nii.gz"):
+    if not all(
+        st.blobs.exists(prefix + n) for n in ("input.nii.gz", "mask.nii.gz", "uncertainty.nii.gz")
+    ):
         raise HTTPException(404, detail="example_unavailable")
 
     def url(obj: str, name: str) -> str:
