@@ -68,7 +68,8 @@ job `14b6202cb57140d0b3937d2e014d73ca`, instance sudah hangat:
 | inference | 109.7 |
 | postprocessing (termasuk entropy map + confidence) | 3.1 |
 | uploading (mask + uncertainty map) | 0.4 |
-| **Total job (upload selesai → done)** | **~139** |
+| **Worker (started_at → finished_at)** | **117.5** |
+| **Total (job dibuat → done, termasuk upload browser + antrean ~22 s)** | **139.4** |
 
 - Inference im4 di Cloud Run (110 s) lebih cepat dari lokal i5-9300H (142 s). Run im7 sebelumnya (244 s) jauh lebih
   lambat walau volumenya lebih kecil, jadi kecepatan vCPU Cloud Run bervariasi antar host. Hint di UI memakai
