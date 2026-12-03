@@ -79,6 +79,16 @@ describe('Timeline', () => {
     expect(bars).toEqual([true, false, false, false])
   })
 
+  it('has one stable live region with only the newest title', () => {
+    act(() => root.render(<Timeline job={running} observed={{}} />))
+    const live = container.querySelectorAll('[aria-live]')
+    expect(live).toHaveLength(1)
+    expect(live[0].textContent).toBe(explainStage('inference', null).title)
+    expect(live[0].textContent).not.toContain('→ now')
+    expect(live[0].querySelector('progress')).toBeNull()
+    expect(container.querySelector('li[aria-live]')).toBeNull()
+  })
+
   it('renders six done nodes, none current, for a done job', () => {
     const done = job({
       status: 'done',
