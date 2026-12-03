@@ -1,6 +1,6 @@
 import base64
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
 import pytest
@@ -21,6 +21,15 @@ NOW = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
 SUMMARY = Summary(
     liver_ml=1.0, tumor_ml=0.5, tumor_burden_pct=33.3, shape=[1, 2, 3], spacing=[1.0] * 3
 )
+INFO = {
+    "input_shape": [2, 3, 4],
+    "input_spacing": [1.0, 1.0, 1.0],
+    "crop_shape": [2, 3, 4],
+    "resampled_shape": [1, 2, 3],
+    "target_spacing": [3.0, 1.04, 1.04],
+    "patch": [16, 32, 32],
+    "n_windows": 1,
+}
 
 
 def _loaded() -> LoadedModel:
@@ -66,17 +75,21 @@ def post(client, object_id, **kw):
 
 
 def fake_segment(calls=None, exc=None):
-    def _segment(image_path, loaded, device, on_stage=None, on_progress=None):
+    def _segment(image_path, loaded, device, on_stage=None, on_progress=None, on_info=None):
         if calls is not None:
             calls.append(image_path.name)
         if exc:
             raise exc
-        for s in ("preprocessing", "inference"):
-            on_stage(s)
+        on_stage("preprocessing")
+        if on_info:
+            on_info(INFO)
+        on_stage("inference")
         for p in (0.05, 0.12, 0.15, 0.3, 0.5, 1.0):
             on_progress(p)
         on_stage("postprocessing")
-        return sitk.GetImageFromArray(np.zeros((2, 3, 4), np.uint8)), SUMMARY
+        mask = sitk.GetImageFromArray(np.zeros((2, 3, 4), np.uint8))
+        unc = sitk.GetImageFromArray(np.zeros((2, 3, 4), np.float32))
+        return mask, unc, SUMMARY
 
     return _segment
 
@@ -105,6 +118,43 @@ def test_push_processes_job(tmp_path, monkeypatch):
     assert job.model_epoch == 7
     assert job.progress == 1.0
     assert job.finished_at == NOW
+
+
+def test_records_timings_and_info(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "segment", fake_segment())
+    ticks = iter(range(1000))
+    settings = Settings(gcp_project="p", gcs_bucket="b")
+    jobs = InMemoryJobStore()
+    blobs = LocalBlobStore(tmp_path / "blobs")
+    clock = lambda: datetime(2026, 11, 30, tzinfo=UTC) + timedelta(seconds=next(ticks))
+    app = create_app(settings, jobs, blobs, loaded=_loaded(), now=clock)
+    app.dependency_overrides[require_push_auth] = lambda: None
+    client = TestClient(app)
+    add(jobs, blobs)
+    stage_updates = []
+    orig = jobs.update
+
+    def spy(job_id, **fields):
+        if fields.get("stage"):
+            stage_updates.append(fields)
+        orig(job_id, **fields)
+
+    jobs.update = spy
+    assert post(client, "uploads/j1/input.nii.gz").status_code == 204
+    job = jobs.get("j1")
+    assert job.status == JobStatus.done
+    assert set(job.timings) == {
+        "downloading",
+        "preprocessing",
+        "inference",
+        "postprocessing",
+        "uploading",
+    }
+    assert all(v >= 0 for v in job.timings.values())
+    assert job.pipeline_info == INFO
+    assert job.uncertainty_path == "results/j1/uncertainty.nii.gz"
+    assert blobs.exists("results/j1/uncertainty.nii.gz")
+    assert stage_updates and all("stage_started_at" in f for f in stage_updates)
 
 
 def test_nii_extension_is_preserved_in_workdir(tmp_path, monkeypatch):
@@ -161,7 +211,7 @@ def test_unexpected_error_marks_failed_and_logs(tmp_path, monkeypatch, caplog):
     add(jobs, blobs)
     assert post(client, "uploads/j1/input.nii.gz").status_code == 204
     job = jobs.get("j1")
-    assert (job.status, job.error) == (JobStatus.failed, "Terjadi kesalahan internal")
+    assert (job.status, job.error) == (JobStatus.failed, "Internal error while processing the scan")
     rec = [r for r in caplog.records if r.exc_info]
     assert rec and "j1" in rec[0].getMessage()
 
@@ -193,7 +243,7 @@ def test_missing_or_oversized_file_fails(tmp_path, monkeypatch):
     for jid in ("big", "gone"):
         assert post(client, f"uploads/{jid}/input.nii.gz").status_code == 204
         job = jobs.get(jid)
-        assert (job.status, job.error) == (JobStatus.failed, "Ukuran file tidak sesuai")
+        assert (job.status, job.error) == (JobStatus.failed, "Uploaded file size does not match")
     assert calls == []
 
 
@@ -226,7 +276,14 @@ def test_end_to_end_with_real_pipeline(tmp_path):
 
     job = jobs.get("j1")
     assert job.status == JobStatus.done, job.error
-    assert set(job.summary) == {"liver_ml", "tumor_ml", "tumor_burden_pct", "shape", "spacing"}
+    assert set(job.summary) == {
+        "liver_ml",
+        "tumor_ml",
+        "tumor_burden_pct",
+        "shape",
+        "spacing",
+        "confidence",
+    }
     mask = sitk.ReadImage(str(blobs.root / "results/j1/mask.nii.gz"))
     assert mask.GetSize() == img.GetSize()
     assert mask.GetPixelID() == sitk.sitkUInt8

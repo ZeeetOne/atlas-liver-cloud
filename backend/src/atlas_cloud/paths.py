@@ -16,6 +16,10 @@ def result_path(job_id: str) -> str:
     return f"results/{job_id}/mask.nii.gz"
 
 
+def uncertainty_path(job_id: str) -> str:
+    return f"results/{job_id}/uncertainty.nii.gz"
+
+
 def parse_upload_path(object_name: str) -> tuple[str, str] | None:
     m = _UPLOAD_RE.match(object_name)
     return (m.group(1), m.group(2)) if m else None

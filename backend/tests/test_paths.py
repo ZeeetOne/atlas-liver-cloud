@@ -3,6 +3,7 @@ from atlas_cloud.paths import (
     normalize_ext,
     parse_upload_path,
     result_path,
+    uncertainty_path,
     upload_path,
 )
 
@@ -11,6 +12,7 @@ def test_upload_and_result_paths():
     assert upload_path("abc", ".nii.gz") == "uploads/abc/input.nii.gz"
     assert upload_path("abc", ".nii") == "uploads/abc/input.nii"
     assert result_path("abc") == "results/abc/mask.nii.gz"
+    assert uncertainty_path("abc") == "results/abc/uncertainty.nii.gz"
 
 
 def test_parse_upload_path():
