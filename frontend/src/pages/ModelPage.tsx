@@ -464,7 +464,7 @@ export default function ModelPage() {
             not directly comparable with the full-volume numbers in the evaluation.
           </li>
           <li>
-            <strong>CPU inference time.</strong> The cloud service runs on CPU only; inference takes about 4 minutes
+            <strong>CPU inference time.</strong> The cloud service runs on CPU only; inference takes about 2–4 minutes
             per volume on Cloud Run.
           </li>
           <li>
