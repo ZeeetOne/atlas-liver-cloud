@@ -34,18 +34,27 @@ def normalize_ext(filename: str) -> str | None:
 
 
 MASK_SUFFIX = "_mask.nii.gz"
-MASK_FALLBACK = "mask.nii.gz"
-MASK_NAME_MAX = 100
+UNCERTAINTY_SUFFIX = "_uncertainty.nii.gz"
+DOWNLOAD_NAME_MAX = 100
+
+
+def download_name(filename: str, suffix: str) -> str:
+    """Safe download filename: `<base><suffix>`.
+
+    Strips .nii/.nii.gz (case-insensitive), replaces anything outside
+    [A-Za-z0-9._-] with `_`, caps total length at 100, and falls back to
+    the suffix without its leading underscore (e.g. `mask.nii.gz`).
+    """
+    base = re.sub(r"\.nii(\.gz)?$", "", filename, flags=re.IGNORECASE)
+    base = re.sub(r"[^A-Za-z0-9._-]", "_", base)[: DOWNLOAD_NAME_MAX - len(suffix)]
+    if not base.strip("._"):
+        return suffix.lstrip("_")
+    return base + suffix
 
 
 def mask_download_name(filename: str) -> str:
-    """Safe download filename for the mask: `<base>_mask.nii.gz`.
+    return download_name(filename, MASK_SUFFIX)
 
-    Strips .nii/.nii.gz (case-insensitive), replaces anything outside
-    [A-Za-z0-9._-] with `_`, caps total length at 100, falls back to `mask.nii.gz`.
-    """
-    base = re.sub(r"\.nii(\.gz)?$", "", filename, flags=re.IGNORECASE)
-    base = re.sub(r"[^A-Za-z0-9._-]", "_", base)[: MASK_NAME_MAX - len(MASK_SUFFIX)]
-    if not base.strip("._"):
-        return MASK_FALLBACK
-    return base + MASK_SUFFIX
+
+def uncertainty_download_name(filename: str) -> str:
+    return download_name(filename, UNCERTAINTY_SUFFIX)

@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from atlas_api.ratelimit import RateLimiter
+from atlas_api.routes_example import router as example_router
 from atlas_api.routes_internal import router as internal_router
 from atlas_api.routes_jobs import router as jobs_router
 from atlas_api.ttlcache import PAUSED_CACHE_TTL, TtlValue
@@ -54,5 +55,6 @@ def create_app(
         allow_headers=["*"],
     )
     app.include_router(jobs_router)
+    app.include_router(example_router)
     app.include_router(internal_router)
     return app

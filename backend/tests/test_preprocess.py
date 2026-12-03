@@ -32,6 +32,16 @@ def test_read_nifti_rejects_garbage(tmp_path):
         read_nifti(path)
 
 
+def test_error_messages_are_english(tmp_path):
+    from atlas_seg.preprocess import TOO_LARGE_MESSAGE
+
+    assert TOO_LARGE_MESSAGE == "Volume is too large to process."
+    path = tmp_path / "c.nii.gz"
+    path.write_bytes(np.random.default_rng(0).bytes(256))
+    with pytest.raises(InvalidInputError, match=r"^File could not be read as NIfTI\.$"):
+        read_nifti(path)
+
+
 def test_nonzero_bbox():
     arr = np.zeros((10, 10, 10), np.float32)
     arr[2:5, 3:7, 1:4] = 1
@@ -39,7 +49,7 @@ def test_nonzero_bbox():
 
 
 def test_nonzero_bbox_empty_raises():
-    with pytest.raises(InvalidInputError, match="Volume kosong"):
+    with pytest.raises(InvalidInputError, match="Volume is empty"):
         nonzero_bbox(np.zeros((4, 4, 4), np.float32))
 
 
@@ -83,7 +93,7 @@ def test_read_nifti_rejects_too_many_voxels(tmp_path, monkeypatch):
     path = tmp_path / "big.nii.gz"
     sitk.WriteImage(sitk.GetImageFromArray(np.ones((4, 5, 6), np.int16)), str(path))
     monkeypatch.setattr(preprocess, "MAX_INPUT_VOXELS", 119)
-    with pytest.raises(InvalidInputError, match="terlalu besar"):
+    with pytest.raises(InvalidInputError, match="too large"):
         read_nifti(path)
     monkeypatch.setattr(preprocess, "MAX_INPUT_VOXELS", 120)
     assert read_nifti(path)[1].shape == (4, 5, 6)
@@ -93,7 +103,7 @@ def test_resample_rejects_too_large_target(monkeypatch):
     arr = np.ones((4, 5, 6), np.float32)
     old, new = np.array([3.0, 1.0, 1.0]), np.array([1.0, 1.0, 1.0])  # -> (12, 5, 6) = 360
     monkeypatch.setattr(preprocess, "MAX_RESAMPLED_VOXELS", 359)
-    with pytest.raises(InvalidInputError, match="terlalu besar"):
+    with pytest.raises(InvalidInputError, match="too large"):
         resample_image(arr, old, new)
     monkeypatch.setattr(preprocess, "MAX_RESAMPLED_VOXELS", 360)
     assert resample_image(arr, old, new).shape == (12, 5, 6)

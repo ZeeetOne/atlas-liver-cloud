@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     push_auth_audience: str = ""
     push_auth_emails: Annotated[list[str], NoDecode] = []
     use_fakes: bool = False
+    # Bucket prefix holding the demo example: input.nii.gz, mask.nii.gz, uncertainty.nii.gz.
+    example_prefix: str = "examples/im4/"
     # Worker only: torch intra-op threads. 0 = auto (min of CPU affinity and cgroup quota).
     worker_threads: int = Field(default=0, ge=0)
 
