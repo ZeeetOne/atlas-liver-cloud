@@ -58,6 +58,8 @@ export interface JobView {
   uncertainty_url?: string
   started_at?: string | null
   stage_started_at?: string | null
+  /** ISO start time per stage; older backends omit it. */
+  stage_starts?: Partial<Record<JobStage, string>> | null
   /** Seconds per stage; only present once the job is done. */
   timings?: Partial<Record<JobStage, number>> | null
   /** Set once inference starts; shapes and spacings are in z,y,x order. */
