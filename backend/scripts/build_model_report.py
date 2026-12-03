@@ -260,7 +260,7 @@ def evaluate(dataset: Path, case_ids: Sequence[str], segment_fn: SegmentFn) -> d
     mean, std = mean_std(cases, ["dice_liver", "dice_tumor", "dice_liver_parenchyma"])
     return {
         "method": "Our pipeline (segment()) vs labelsTr. Liver = labels 1+2 (whole liver incl. "
-        "tumour, as in the ATLAS evaluation script); Tumour = label 2; dice_liver_parenchyma = "
+        "tumor, as in the ATLAS evaluation script); Tumor = label 2; dice_liver_parenchyma = "
         "label 1 only (secondary). Full-volume Dice in the original label geometry; mean and "
         "population std over the 8 held-out cases. Both masks empty counts as 1.0.",
         "cases": cases,

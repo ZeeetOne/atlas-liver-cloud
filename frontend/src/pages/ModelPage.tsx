@@ -215,8 +215,8 @@ export default function ModelPage() {
       <section aria-labelledby="dataset">
         <h2 id="dataset">Dataset</h2>
         <p>
-          ATLAS 2023 (Tumour and Liver Automatic Segmentation): {dataset.n_cases} contrast-enhanced T1 MRI volumes of
-          patients with hepatocellular carcinoma, with expert liver and tumor labels. Licence: {dataset.licence}.
+          ATLAS 2023 (Tumor and Liver Automatic Segmentation): {dataset.n_cases} contrast-enhanced T1 MRI volumes of
+          patients with hepatocellular carcinoma, with expert liver and tumor labels. License: {dataset.licence}.
         </p>
         <p className="citation">
           {dataset.citation.text}{' '}
@@ -360,21 +360,21 @@ export default function ModelPage() {
             </p>
             <ul className="muted">
               <li>
-                <strong>Liver (incl. tumour)</strong>: the whole liver, labels 1 + 2. This is the official ATLAS
+                <strong>Liver (incl. tumor)</strong>: the whole liver, labels 1 + 2. This is the official ATLAS
                 definition used by the challenge evaluation script, so it is directly comparable with the README im4
                 numbers below.
               </li>
               <li>
-                <strong>Tumour</strong>: label 2.
+                <strong>Tumor</strong>: label 2.
               </li>
               <li>
-                <strong>Liver parenchyma</strong>: label 1 only (liver without tumour); a secondary metric.
+                <strong>Liver parenchyma</strong>: label 1 only (liver without tumor); a secondary metric.
               </li>
               <li>
                 Dice in percent; &ldquo;±&rdquo; is the population standard deviation over the{' '}
                 {evaluation.cases.length} cases.
                 {hasBothEmptyTumorCase(evaluation) &&
-                  ' When a case has no tumour in both the label and the prediction, its tumour Dice counts as 100%.'}
+                  ' When a case has no tumor in both the label and the prediction, its tumor Dice counts as 100%.'}
               </li>
             </ul>
             <div className="table-scroll">
@@ -382,11 +382,11 @@ export default function ModelPage() {
                 <thead>
                   <tr>
                     <th scope="col">Case</th>
-                    <th scope="col">Dice liver (incl. tumour)</th>
-                    <th scope="col">Dice tumour</th>
+                    <th scope="col">Dice liver (incl. tumor)</th>
+                    <th scope="col">Dice tumor</th>
                     <th scope="col" className="secondary">Dice liver parenchyma</th>
-                    <th scope="col">Tumour true (mL)</th>
-                    <th scope="col">Tumour predicted (mL)</th>
+                    <th scope="col">Tumor true (mL)</th>
+                    <th scope="col">Tumor predicted (mL)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -428,8 +428,8 @@ export default function ModelPage() {
             <thead>
               <tr>
                 <th scope="col">Model</th>
-                <th scope="col">Dice liver (incl. tumour)</th>
-                <th scope="col">Dice tumour</th>
+                <th scope="col">Dice liver (incl. tumor)</th>
+                <th scope="col">Dice tumor</th>
               </tr>
             </thead>
             <tbody>

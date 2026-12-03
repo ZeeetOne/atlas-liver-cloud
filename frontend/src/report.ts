@@ -27,7 +27,7 @@ export interface DatasetCase {
 
 export interface EvalCase {
   id: string
-  /** Official ATLAS definition: whole liver including tumour (labels 1+2). */
+  /** Official ATLAS definition: whole liver including tumor (labels 1+2). */
   dice_liver: number
   /** Tumour (label 2). */
   dice_tumor: number

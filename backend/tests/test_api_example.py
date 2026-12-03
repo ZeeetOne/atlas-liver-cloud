@@ -17,9 +17,10 @@ def make(tmp_path):
 
 
 def test_example_available(tmp_path):
-    obj = tmp_path / "examples" / "im4" / "input.nii.gz"
-    obj.parent.mkdir(parents=True)
-    obj.write_bytes(b"x")
+    d = tmp_path / "examples" / "im4"
+    d.mkdir(parents=True)
+    for n in ("input", "mask", "uncertainty"):
+        (d / f"{n}.nii.gz").write_bytes(b"x")
     r = make(tmp_path).get("/api/example")
     assert r.status_code == 200
     body = r.json()
@@ -33,6 +34,15 @@ def test_example_available(tmp_path):
 
 
 def test_example_unavailable(tmp_path):
+    r = make(tmp_path).get("/api/example")
+    assert r.status_code == 404
+    assert r.json() == {"detail": "example_unavailable"}
+
+
+def test_example_unavailable_when_only_input_exists(tmp_path):
+    d = tmp_path / "examples" / "im4"
+    d.mkdir(parents=True)
+    (d / "input.nii.gz").write_bytes(b"x")
     r = make(tmp_path).get("/api/example")
     assert r.status_code == 404
     assert r.json() == {"detail": "example_unavailable"}

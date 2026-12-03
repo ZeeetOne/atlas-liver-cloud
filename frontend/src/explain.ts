@@ -37,7 +37,7 @@ export function explainStage(stage: JobStage | 'queued', info: PipelineInfo | nu
         title: 'Downloading the scan',
         body:
           'The worker fetches the uploaded NIfTI file from the private Cloud Storage bucket. ' +
-          'The file never leaves Google Cloud and the bucket is not publicly readable.',
+          'The scan is copied inside Google Cloud, and the bucket is not publicly readable.',
       }
     case 'preprocessing': {
       const input = shape(info?.input_shape)

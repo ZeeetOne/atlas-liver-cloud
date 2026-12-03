@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import placeholder from './data/example.json'
 import { exampleDate, parseExample } from './example'
 
 const populated = {
@@ -33,7 +32,7 @@ const populated = {
 
 describe('parseExample', () => {
   it('returns null for the committed placeholder (no source job yet)', () => {
-    expect(parseExample(placeholder)).toBeNull()
+    expect(parseExample({ source_job_id: null, job_id: null })).toBeNull()
   })
 
   it('normalises a captured job into a done JobView keyed by the source job id', () => {
