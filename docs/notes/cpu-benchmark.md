@@ -55,3 +55,23 @@ Revision `atlas-worker-00003` (gen2, `threads=4`), input yang sama (**im7**):
   lebih lambat per core dibanding laptop. Opsi berikutnya bila perlu: `--cpu=8` (biaya per detik naik)
   atau GPU.
 - Catatan: upload yang masuk selama build berjalan tetap diproses revision lama sampai selesai.
+
+## Cloud Run dengan fitur presentasi (im4, 2026-12-03)
+
+Revision `atlas-worker-00004` (gen2, `threads=4`), input **im4** (96x352x512, sama dengan benchmark lokal),
+job `14b6202cb57140d0b3937d2e014d73ca`, instance sudah hangat:
+
+| Stage | Durasi (s) |
+|---|---|
+| downloading | 0.3 |
+| preprocessing | 3.7 |
+| inference | 109.7 |
+| postprocessing (termasuk entropy map + confidence) | 3.1 |
+| uploading (mask + uncertainty map) | 0.4 |
+| **Total job (upload selesai → done)** | **~139** |
+
+- Inference im4 di Cloud Run (110 s) lebih cepat dari lokal i5-9300H (142 s). Run im7 sebelumnya (244 s) jauh lebih
+  lambat walau volumenya lebih kecil, jadi kecepatan vCPU Cloud Run bervariasi antar host. Hint di UI memakai
+  rentang "2–5 minutes".
+- Tambahan waktu dari uncertainty map dan confidence hanya beberapa detik (postprocessing 3.1 s, upload 0.4 s).
+- Hasil identik dengan evaluasi lokal: tumor 95.99 mL (lokal 95.989), Dice im4 liver 94.9% / tumor 58.8%.
