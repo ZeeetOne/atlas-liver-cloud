@@ -157,6 +157,41 @@ def test_records_timings_and_info(tmp_path, monkeypatch):
     assert stage_updates and all("stage_started_at" in f for f in stage_updates)
 
 
+def test_stage_starts_recorded(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "segment", fake_segment())
+    ticks = iter(range(1000))
+    jobs = InMemoryJobStore()
+    blobs = LocalBlobStore(tmp_path / "blobs")
+    clock = lambda: datetime(2026, 11, 30, tzinfo=UTC) + timedelta(seconds=next(ticks))
+    app = create_app(
+        Settings(gcp_project="p", gcs_bucket="b"), jobs, blobs, loaded=_loaded(), now=clock
+    )
+    app.dependency_overrides[require_push_auth] = lambda: None
+    client = TestClient(app)
+    add(jobs, blobs)
+    stage_updates = []
+    orig = jobs.update
+
+    def spy(job_id, **fields):
+        if fields.get("stage"):
+            stage_updates.append(fields)
+        orig(job_id, **fields)
+
+    jobs.update = spy
+    assert post(client, "uploads/j1/input.nii.gz").status_code == 204
+    assert stage_updates and all("stage_starts" in f for f in stage_updates)
+    last = stage_updates[-1]["stage_starts"]
+    assert list(last) == [
+        "downloading",
+        "preprocessing",
+        "inference",
+        "postprocessing",
+        "uploading",
+    ]
+    values = list(last.values())
+    assert values == sorted(values)
+
+
 def test_nii_extension_is_preserved_in_workdir(tmp_path, monkeypatch):
     calls: list[str] = []
     monkeypatch.setattr(runner, "segment", fake_segment(calls))

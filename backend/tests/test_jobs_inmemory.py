@@ -47,6 +47,12 @@ def test_try_claim_once(store):
     assert store.try_claim("missing") is None
 
 
+def test_claim_clears_stage_starts(store):
+    store.create(make(status=JobStatus.queued))
+    store.update("j1", stage_starts={"downloading": NOW})
+    assert store.try_claim("j1").stage_starts is None
+
+
 def test_try_claim_from_awaiting(store):
     store.create(make())
     assert store.try_claim("j1") is not None

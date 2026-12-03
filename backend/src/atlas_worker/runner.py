@@ -82,11 +82,13 @@ def _process(
         raise InvalidInputError(BAD_SIZE_ERROR)
 
     marks: list[tuple[str, datetime]] = []
+    starts: dict[str, datetime] = {}
 
     def enter(stage: str, **extra: object) -> None:
         t = now()
         marks.append((stage, t))
-        jobs.update(job_id, stage=stage, stage_started_at=t, **extra)
+        starts[stage] = t
+        jobs.update(job_id, stage=stage, stage_started_at=t, stage_starts=dict(starts), **extra)
 
     enter("downloading")
     local_in = workdir / f"input{ext}"
