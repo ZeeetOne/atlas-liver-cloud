@@ -3,18 +3,18 @@ const BASE = import.meta.env.VITE_API_BASE_URL ?? ''
 export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 
 const MESSAGES: Record<string, string> = {
-  busy: 'Server sedang sibuk memproses job lain. Coba lagi beberapa menit lagi.',
-  daily_quota_reached: 'Kuota harian sudah habis. Silakan coba lagi besok.',
-  service_paused: 'Layanan sedang dijeda sementara. Silakan coba lagi nanti.',
-  file_too_large: 'Ukuran file melebihi batas 200 MB.',
-  invalid_extension: 'Format file tidak didukung. Gunakan file .nii atau .nii.gz.',
-  rate_limited: 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.',
-  size_mismatch: 'Ukuran file yang terunggah tidak sesuai. Silakan unggah ulang.',
-  upload_missing: 'File belum terunggah. Silakan unggah ulang.',
-  not_found: 'Job tidak ditemukan atau sudah kedaluwarsa.',
-  network: 'Gagal terhubung ke server. Periksa koneksi internet Anda.',
+  busy: 'The server is busy with other jobs. Please try again in a few minutes.',
+  daily_quota_reached: 'The daily quota has been reached. Please try again tomorrow.',
+  service_paused: 'The service is temporarily paused. Please try again later.',
+  file_too_large: 'The file exceeds the 200 MB size limit.',
+  invalid_extension: 'Unsupported file format. Please use a .nii or .nii.gz file.',
+  rate_limited: 'Too many requests. Please wait a moment and try again.',
+  size_mismatch: 'The uploaded file size does not match. Please upload the file again.',
+  upload_missing: 'The file was not uploaded. Please upload it again.',
+  not_found: 'Job not found or expired.',
+  network: 'Could not connect to the server. Please check your internet connection.',
 }
-const GENERIC = 'Terjadi kesalahan. Gagal memproses permintaan, silakan coba lagi.'
+const GENERIC = 'Something went wrong while processing your request. Please try again.'
 
 export function messageForDetail(detail: string | undefined): string {
   return (detail && MESSAGES[detail]) || GENERIC
@@ -54,9 +54,27 @@ export interface JobView {
   finished_at: string | null
   input_url?: string
   mask_url?: string
+  uncertainty_url?: string
+  started_at?: string | null
+  stage_started_at?: string | null
+  /** Seconds per stage; only present once the job is done. */
+  timings?: Partial<Record<JobStage, number>> | null
+  /** Set once inference starts; shapes and spacings are in z,y,x order. */
+  pipeline_info?: PipelineInfo | null
+  model_epoch?: number | null
 }
 
-/** Client-side pre-check; returns an Indonesian error message or null if OK. */
+export interface PipelineInfo {
+  input_shape: number[]
+  input_spacing: number[]
+  crop_shape: number[]
+  resampled_shape: number[]
+  target_spacing: number[]
+  patch: number[]
+  n_windows: number
+}
+
+/** Client-side pre-check; returns an English error message or null if OK. */
 export function validateFile(file: File): string | null {
   if (!/\.nii(\.gz)?$/i.test(file.name)) return messageForDetail('invalid_extension')
   if (file.size > MAX_UPLOAD_BYTES) return messageForDetail('file_too_large')

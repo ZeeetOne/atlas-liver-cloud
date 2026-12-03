@@ -19,7 +19,7 @@ export default function App() {
           <Route path="/" element={<UploadPage />} />
           <Route path="/jobs/:id" element={<JobPage />} />
           {DevViewerPage && <Route path="/dev/viewer" element={<DevViewerPage />} />}
-          <Route path="*" element={<p>Halaman tidak ditemukan.</p>} />
+          <Route path="*" element={<p>Page not found.</p>} />
         </Routes>
       </main>
       <Disclaimer />

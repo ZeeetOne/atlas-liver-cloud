@@ -45,15 +45,15 @@ export default function UploadPage() {
       addJob(resp.job_id, file.name)
       navigate(`/jobs/${resp.job_id}`)
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Terjadi kesalahan. Silakan coba lagi.')
+      setError(e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
       setBusy(false)
     }
   }
 
   return (
     <>
-      <h1>Segmentasi Liver &amp; Tumor dari MRI</h1>
-      <p>Unggah MRI 3D (T1 CE-MRI) berformat .nii atau .nii.gz, maksimal 200 MB.</p>
+      <h1>Liver &amp; Tumor Segmentation from MRI</h1>
+      <p>Upload a 3D MRI scan (T1 CE-MRI) in .nii or .nii.gz format, up to 200 MB.</p>
 
       <div
         className={`dropzone${dragging ? ' dragging' : ''}`}
@@ -64,7 +64,7 @@ export default function UploadPage() {
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
       >
-        <p>{file ? file.name : 'Tarik dan lepas file ke sini'}</p>
+        <p>{file ? file.name : 'Drag and drop a file here'}</p>
         <input
           ref={inputRef}
           type="file"
@@ -73,7 +73,7 @@ export default function UploadPage() {
           onChange={(e) => choose(e.target.files?.[0])}
         />
         <button type="button" disabled={busy} onClick={() => inputRef.current?.click()}>
-          Pilih file
+          Choose file
         </button>
       </div>
 
@@ -85,23 +85,23 @@ export default function UploadPage() {
 
       {busy && (
         <div>
-          <progress value={progress} max={1} aria-label="Progres unggah" />
+          <progress value={progress} max={1} aria-label="Upload progress" />
           <span> {Math.round(progress * 100)}%</span>
         </div>
       )}
 
       <button type="button" className="primary" disabled={!file || busy} onClick={start}>
-        {busy ? 'Mengunggah...' : error && file ? 'Coba lagi' : 'Unggah & proses'}
+        {busy ? 'Uploading...' : error && file ? 'Try again' : 'Upload & process'}
       </button>
 
       {history.length > 0 && (
         <section>
-          <h2>Riwayat</h2>
+          <h2>History</h2>
           <ul className="history">
             {history.map((h) => (
               <li key={h.id}>
                 <Link to={`/jobs/${h.id}`}>{h.filename}</Link>
-                <time dateTime={h.createdAt}>{new Date(h.createdAt).toLocaleString('id-ID')}</time>
+                <time dateTime={h.createdAt}>{new Date(h.createdAt).toLocaleString('en-US')}</time>
               </li>
             ))}
           </ul>

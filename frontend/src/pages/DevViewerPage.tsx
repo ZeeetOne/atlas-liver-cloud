@@ -14,7 +14,7 @@ export default function DevViewerPage() {
   return (
     <>
       <h1>Dev viewer</h1>
-      <Suspense fallback={<p>Memuat viewer...</p>}>
+      <Suspense fallback={<p>Loading viewer...</p>}>
         <Viewer inputUrl="/dev-data/im4.nii.gz" maskUrl="/dev-data/im4_mask.nii.gz" />
       </Suspense>
       <SummaryCard summary={FAKE_SUMMARY} />

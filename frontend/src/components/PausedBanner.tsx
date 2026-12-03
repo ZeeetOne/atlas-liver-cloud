@@ -17,8 +17,8 @@ export default function PausedBanner() {
   if (!paused) return null
   return (
     <div className="banner" role="alert">
-      Layanan sedang dijeda sementara karena batas anggaran tercapai. Unggahan baru tidak dapat
-      diproses saat ini.
+      The service is temporarily paused because the budget limit has been reached. New uploads
+      cannot be processed at the moment.
     </div>
   )
 }
