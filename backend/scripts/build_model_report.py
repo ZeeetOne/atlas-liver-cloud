@@ -246,8 +246,10 @@ def evaluate(dataset: Path, case_ids: Sequence[str], segment_fn: SegmentFn) -> d
         _, tumor_pred = label_volumes(pred, _spacing_zyx(pred_img))
         row = {
             "id": case_id,
-            "dice_liver": round(dice(truth == 1, pred == 1), 4),
+            # Definisi resmi ATLAS: liver = label 1+2 (seluruh liver termasuk tumor).
+            "dice_liver": round(dice(truth > 0, pred > 0), 4),
             "dice_tumor": round(dice(truth == 2, pred == 2), 4),
+            "dice_liver_parenchyma": round(dice(truth == 1, pred == 1), 4),
             "tumor_ml_true": round(tumor_true, 3),
             "tumor_ml_pred": round(tumor_pred, 3),
         }
@@ -255,10 +257,12 @@ def evaluate(dataset: Path, case_ids: Sequence[str], segment_fn: SegmentFn) -> d
         cases.append(row)
         del truth, pred, pred_img, label_img
 
-    mean, std = mean_std(cases, ["dice_liver", "dice_tumor"])
+    mean, std = mean_std(cases, ["dice_liver", "dice_tumor", "dice_liver_parenchyma"])
     return {
-        "method": "Our pipeline (segment()) on full volumes vs labelsTr; Dice per label; "
-        "both masks empty counts as 1.0; std is population std.",
+        "method": "Our pipeline (segment()) vs labelsTr. Liver = labels 1+2 (whole liver incl. "
+        "tumour, as in the ATLAS evaluation script); Tumour = label 2; dice_liver_parenchyma = "
+        "label 1 only (secondary). Full-volume Dice in the original label geometry; mean and "
+        "population std over the 8 held-out cases. Both masks empty counts as 1.0.",
         "cases": cases,
         "mean": mean,
         "std": std,

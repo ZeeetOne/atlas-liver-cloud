@@ -154,12 +154,16 @@ def test_evaluate_with_fake_segment(report, tmp_path):
     c1, c2 = ev["cases"]
     assert c1["id"] == "im1"
     assert c1["dice_tumor"] == 0.0
-    assert c1["dice_liver"] == pytest.approx(2 * 20 / (20 + 30))
+    # official ATLAS liver = labels 1+2: tumour predicted as liver does not hurt dice_liver
+    assert c1["dice_liver"] == 1.0
+    assert c1["dice_liver_parenchyma"] == pytest.approx(2 * 20 / (20 + 30))
     assert c1["tumor_ml_true"] == pytest.approx(10 * 2.0 / 1000)
     assert c1["tumor_ml_pred"] == 0.0
     assert c2["dice_liver"] == 1.0 and c2["dice_tumor"] == 1.0
     assert ev["mean"]["dice_tumor"] == pytest.approx(0.5)
     assert ev["std"]["dice_tumor"] == pytest.approx(0.5)
+    assert ev["mean"]["dice_liver_parenchyma"] == pytest.approx(0.9)
+    assert "labels 1+2" in ev["method"]
     assert ev["readme_im4"] == {
         "baseline": {"liver": 0.934, "tumor": 0.439},
         "resmab": {"liver": 0.949, "tumor": 0.588},
@@ -267,3 +271,20 @@ def test_check_split_rejects_wrong_train_count(report):
 def test_check_split_rejects_wrong_heldout(report):
     with pytest.raises(AssertionError, match="heldout"):
         report.check_split([f"t{i}" for i in range(52)], ["im4", "im12"])
+
+
+def test_evaluate_whole_liver_dice_counts_missed_foreground(report, tmp_path):
+    _write_case(tmp_path, "im1", _labels(20, 10))
+
+    def fake_segment(image_path: Path) -> sitk.Image:
+        lbl = sitk.ReadImage(str(tmp_path / "labelsTr" / "lb1.nii.gz"))
+        arr = sitk.GetArrayFromImage(lbl)
+        arr = np.where(arr == 2, 0, arr).astype(np.uint8)  # tumour predicted as background
+        out = sitk.GetImageFromArray(arr)
+        out.CopyInformation(lbl)
+        return out
+
+    c = report.evaluate(tmp_path, ["im1"], fake_segment)["cases"][0]
+    assert c["dice_liver"] == pytest.approx(2 * 20 / (30 + 20))
+    assert c["dice_liver_parenchyma"] == 1.0
+    assert c["dice_tumor"] == 0.0
