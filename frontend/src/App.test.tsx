@@ -1,0 +1,72 @@
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import type { Root } from 'react-dom/client'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from './App'
+
+// Tell React this is a test environment so act() works without warnings.
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+let container: HTMLDivElement
+let root: Root
+
+beforeEach(() => {
+  // JobPage and PausedBanner call the API; never let them reach the network.
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+  container = document.createElement('div')
+  document.body.appendChild(container)
+  root = createRoot(container)
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  container.remove()
+  vi.unstubAllGlobals()
+})
+
+function renderAt(path: string) {
+  act(() => {
+    root.render(
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>,
+    )
+  })
+}
+
+function navLinks(): HTMLAnchorElement[] {
+  return Array.from(container.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Main"] a'))
+}
+
+describe('App shell', () => {
+  it('shows the six nav items in order', () => {
+    renderAt('/')
+    expect(navLinks().map((a) => a.textContent)).toEqual([
+      'Home',
+      'Upload',
+      'Example',
+      'Dataset',
+      'Model',
+      'Architecture',
+    ])
+  })
+
+  it('marks Upload active on a job page', () => {
+    renderAt('/jobs/abc')
+    const upload = navLinks().find((a) => a.textContent === 'Upload')
+    expect(upload?.classList.contains('active')).toBe(true)
+    const home = navLinks().find((a) => a.textContent === 'Home')
+    expect(home?.classList.contains('active')).toBe(false)
+  })
+
+  it('renders the Dataset page', () => {
+    renderAt('/dataset')
+    expect(container.querySelector('h1')?.textContent).toBe('Dataset')
+  })
+
+  it('renders the Architecture page', () => {
+    renderAt('/architecture')
+    expect(container.querySelector('h1')?.textContent).toBe('Cloud architecture')
+  })
+})

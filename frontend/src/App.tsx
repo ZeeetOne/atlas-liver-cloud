@@ -1,8 +1,11 @@
 import { lazy } from 'react'
-import { Link, NavLink, Route, Routes } from 'react-router-dom'
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import Disclaimer from './components/Disclaimer'
 import PausedBanner from './components/PausedBanner'
+import ArchitecturePage from './pages/ArchitecturePage'
+import DatasetPage from './pages/DatasetPage'
 import ExamplePage from './pages/ExamplePage'
+import HomePage from './pages/HomePage'
 import JobPage from './pages/JobPage'
 import ModelPage from './pages/ModelPage'
 import UploadPage from './pages/UploadPage'
@@ -10,27 +13,41 @@ import UploadPage from './pages/UploadPage'
 const DevViewerPage = import.meta.env.DEV ? lazy(() => import('./pages/DevViewerPage')) : null
 
 export default function App() {
+  const { pathname } = useLocation()
+  // Job pages are the continuation of an upload, so Upload stays highlighted there.
+  const onJob = pathname.startsWith('/jobs/')
   return (
     <div className="app">
       <PausedBanner />
       <header className="header">
         <Link to="/" className="brand">
-          ATLAS Liver Segmentation
+          ATLAS Liver Cloud
         </Link>
         <nav className="nav" aria-label="Main">
           <NavLink to="/" end>
+            Home
+          </NavLink>
+          <NavLink
+            to="/upload"
+            className={({ isActive }) => (isActive || onJob ? 'active' : undefined)}
+          >
             Upload
           </NavLink>
           <NavLink to="/example">Example</NavLink>
+          <NavLink to="/dataset">Dataset</NavLink>
           <NavLink to="/model">Model</NavLink>
+          <NavLink to="/architecture">Architecture</NavLink>
         </nav>
       </header>
       <main className="main">
         <Routes>
-          <Route path="/" element={<UploadPage />} />
+          <Route path="/" element={<HomePage />} />
+          <Route path="/upload" element={<UploadPage />} />
           <Route path="/jobs/:id" element={<JobPage />} />
           <Route path="/example" element={<ExamplePage />} />
+          <Route path="/dataset" element={<DatasetPage />} />
           <Route path="/model" element={<ModelPage />} />
+          <Route path="/architecture" element={<ArchitecturePage />} />
           {DevViewerPage && <Route path="/dev/viewer" element={<DevViewerPage />} />}
           <Route path="*" element={<p>Page not found.</p>} />
         </Routes>

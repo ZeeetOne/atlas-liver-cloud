@@ -73,7 +73,7 @@ function JobDetails({ id }: { id: string | undefined }) {
   return (
     <>
       <p>
-        <Link to="/">&larr; Back</Link>
+        <Link to="/upload">&larr; Back</Link>
       </p>
       <h1>Job status</h1>
       {error && (
