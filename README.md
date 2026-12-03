@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Live demo](https://img.shields.io/badge/live%20demo-atlas--liver--cloud.web.app-brightgreen)](https://atlas-liver-cloud.web.app)
 
-A **cloud computing** service on Google Cloud for **liver + liver tumour** segmentation on 3D MRI
+A **cloud computing** service on Google Cloud for **liver + liver tumor** segmentation on 3D MRI
 (T1 CE-MRI, ATLAS Challenge). Users upload a NIfTI file through the web interface, wait for server-side processing,
 inspect the segmentation (slice viewer with overlay), and download the `.nii.gz` mask.
 
@@ -165,7 +165,7 @@ Learning team in the [tumour-liver-segmentation-atlas-project](https://github.co
 
 The app's Model page shows the full held-out evaluation.
 
-Tumours tend to be under-segmented (recall ≈ 0.45). Preprocessing, inference (sliding window 48×192×224), and
+Tumors tend to be under-segmented (recall ≈ 0.45). Preprocessing, inference (sliding window 48×192×224), and
 postprocessing are rewritten in `atlas_seg` and kept identical to training; the regression test verifies this.
 The model weights (`best.pt`) are not in the repo: they are fetched from Cloud Storage when the worker starts
 (`MODEL_GCS_URI`).
