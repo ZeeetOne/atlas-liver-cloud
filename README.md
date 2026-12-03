@@ -67,6 +67,8 @@ simple rate limiting, max instances, and the kill switch.
 
 ## Screenshots
 
+See also the network architecture and training curves under [Model and results](#model-and-results).
+
 **Processing timeline** of a recorded run, with the newest stage on top and the time range of each stage:
 
 ![Processing timeline of a recorded run, newest stage on top, with time ranges](docs/images/timeline.png)
@@ -164,6 +166,16 @@ Learning team in the [tumour-liver-segmentation-atlas-project](https://github.co
 | Dice tumor | 43.9% | **58.8%** |
 
 The app's Model page shows the full held-out evaluation.
+
+**Network architecture**, as drawn on the app's Model page (Res-SE blocks with 32–256 channels, a 512-channel
+multi-scale attention bottleneck, and a final attention block before the 3-class softmax):
+
+![Res-SE-MAB 3D U-Net architecture diagram from the app's Model page](docs/images/model-architecture.png)
+
+**Training curves** from the training log: loss and patch-level validation Dice per epoch; the served checkpoint
+is the best epoch (42):
+
+![Training loss and validation Dice per epoch, best epoch 42 marked](docs/images/training-curves.png)
 
 Tumors tend to be under-segmented (recall ≈ 0.45). Preprocessing, inference (sliding window 48×192×224), and
 postprocessing are rewritten in `atlas_seg` and kept identical to training; the regression test verifies this.
