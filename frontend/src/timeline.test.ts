@@ -80,6 +80,15 @@ describe('buildTimeline', () => {
     expect(nodes[0]).toMatchObject({ startSec: 10, endSec: 30, durationSec: 20 })
   })
 
+  it('falls back to a later known start when a stage start is missing', () => {
+    const j = job({ status: 'running', stage: 'inference', started_at: at(5), stage_starts: null })
+    const nodes = buildTimeline(j, T0 + 20000, { downloading: T0 + 5000, inference: T0 + 10000 })
+    const byStage = Object.fromEntries(nodes.map((n) => [n.stage, n]))
+    expect(byStage.downloading.endSec).toBe(10)
+    expect(formatRange(byStage.downloading)).toBe('0:05 → 0:10 · 5.0 s')
+    expect(formatRange(byStage.preprocessing)).not.toMatch(/→\s*$/)
+  })
+
   it('ignores stale stage_starts beyond the current stage', () => {
     const j = job({
       status: 'running',
@@ -110,6 +119,14 @@ describe('buildTimeline', () => {
 describe('formatRange', () => {
   it('shows only the duration when start is unknown', () => {
     expect(formatRange({ stage: 'inference', state: 'done', startSec: null, endSec: null, durationSec: 3.7 })).toBe('3.7 s')
+  })
+  it('rounds before choosing the unit', () => {
+    const n = { stage: 'inference', state: 'done', startSec: null, endSec: null, durationSec: 59.96 } as const
+    expect(formatRange(n)).toBe('1:00')
+  })
+  it('never ends with a dangling arrow for a non-active node', () => {
+    const n = { stage: 'inference', state: 'done', startSec: 5, endSec: null, durationSec: null } as const
+    expect(formatRange(n)).toBe('')
   })
   it('is empty when nothing is known', () => {
     expect(formatRange({ stage: 'inference', state: 'done', startSec: null, endSec: null, durationSec: null })).toBe('')

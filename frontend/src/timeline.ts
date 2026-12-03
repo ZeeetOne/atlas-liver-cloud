@@ -93,7 +93,8 @@ export function buildTimeline(
     const last = i === stages.length - 1
     const start = starts[i]
     const state: NodeState = last ? (status === 'failed' ? 'failed' : status === 'done' ? 'done' : 'active') : 'done'
-    let end: number | null = i + 1 < stages.length ? starts[i + 1] : last && terminal ? finished : null
+    let end: number | null = starts.slice(i + 1).find((v) => v !== null) ?? null
+    if (end === null && terminal) end = finished
     if (state === 'active') end = null
 
     let duration: number | null = null
@@ -109,7 +110,8 @@ export function buildTimeline(
 }
 
 function formatSeconds(sec: number): string {
-  return sec < 60 ? `${sec.toFixed(1)} s` : formatDuration(sec)
+  const rounded = Math.round(sec * 10) / 10
+  return rounded < 60 ? `${rounded.toFixed(1)} s` : formatDuration(rounded)
 }
 
 /** "0:05 → 0:09 · 3.7 s", "0:09 → now · 1:03", "3.7 s" when start unknown, "" when nothing known. */
@@ -118,6 +120,7 @@ export function formatRange(node: TimelineNode): string {
   if (node.startSec === null) return dur ?? ''
   const start = formatDuration(node.startSec)
   const end = node.endSec !== null ? formatDuration(node.endSec) : node.state === 'active' ? 'now' : null
-  const range = end !== null ? `${start} → ${end}` : start
+  if (end === null) return dur ?? ''
+  const range = `${start} → ${end}`
   return dur !== null ? `${range} · ${dur}` : range
 }
