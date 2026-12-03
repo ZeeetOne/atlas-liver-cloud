@@ -330,7 +330,7 @@ export default function ModelPage() {
                   <th scope="col">Liver (mL)</th>
                   <th scope="col">Tumor (mL)</th>
                   <th scope="col">Tumor burden</th>
-                  <th scope="col">Split</th>
+                  <th scope="col" className="text">Split</th>
                 </tr>
               </thead>
               <tbody>
@@ -340,7 +340,7 @@ export default function ModelPage() {
                     <td>{c.liver_ml.toFixed(0)}</td>
                     <td>{c.tumor_ml.toFixed(1)}</td>
                     <td>{c.burden_pct.toFixed(1)}%</td>
-                    <td>{c.split === 'heldout' ? 'held out' : 'train'}</td>
+                    <td className="text">{c.split === 'heldout' ? 'held out' : 'train'}</td>
                   </tr>
                 ))}
               </tbody>

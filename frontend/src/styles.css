@@ -289,7 +289,7 @@ progress { width: 100%; height: 12px; accent-color: var(--accent); }
 .tl-content { flex: 1; min-width: 0; }
 .tl-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
 .tl-title { font-family: var(--serif); font-weight: 600; }
-.tl-range { color: var(--muted); font-variant-numeric: tabular-nums; }
+.tl-range { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tl-body { margin: 4px 0 0; color: var(--muted); }
 .tl-node.active .tl-body { color: var(--fg); }
 .tl-progress { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
@@ -364,6 +364,8 @@ progress { width: 100%; height: 12px; accent-color: var(--accent); }
 .data-table.num td { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .data-table.num th:not(:first-child),
 .data-table.num td:not(:first-child) { text-align: right; }
+.data-table.num th.text,
+.data-table.num td.text { text-align: left; }
 .data-table tr.highlight { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .data-table .secondary { color: var(--muted); }
 
