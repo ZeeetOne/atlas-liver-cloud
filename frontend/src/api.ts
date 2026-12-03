@@ -12,6 +12,7 @@ const MESSAGES: Record<string, string> = {
   size_mismatch: 'The uploaded file size does not match. Please upload the file again.',
   upload_missing: 'The file was not uploaded. Please upload it again.',
   not_found: 'Job not found or expired.',
+  example_unavailable: 'The example is not available yet.',
   network: 'Could not connect to the server. Please check your internet connection.',
 }
 const GENERIC = 'Something went wrong while processing your request. Please try again.'
@@ -141,6 +142,17 @@ export function markUploaded(jobId: string): Promise<{ status: JobStatus }> {
 
 export function getJob(jobId: string): Promise<JobView> {
   return request(`/api/jobs/${encodeURIComponent(jobId)}`)
+}
+
+export interface ExampleUrls {
+  input_url: string
+  mask_url: string
+  uncertainty_url: string
+}
+
+/** Signed URLs for the recorded example; 404 `example_unavailable` until it is published. */
+export function getExample(): Promise<ExampleUrls> {
+  return request('/api/example')
 }
 
 export function getStatus(): Promise<{ paused: boolean }> {

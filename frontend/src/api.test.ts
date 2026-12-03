@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, createJob, getJob, messageForDetail, validateFile } from './api'
+import { ApiError, createJob, getExample, getJob, messageForDetail, validateFile } from './api'
 
 const KNOWN = [
   'busy',
@@ -11,6 +11,7 @@ const KNOWN = [
   'size_mismatch',
   'upload_missing',
   'not_found',
+  'example_unavailable',
 ]
 
 function fakeFile(name: string, size: number): File {
@@ -86,5 +87,29 @@ describe('requests', () => {
     expect(err).toBeInstanceOf(ApiError)
     expect(err.detail).toBe('network')
     expect(err.message).toMatch(/connect/i)
+  })
+
+  it('getExample returns the signed URLs from /api/example', async () => {
+    const body = { input_url: 'i', mask_url: 'm', uncertainty_url: 'u' }
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(getExample()).resolves.toEqual(body)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/example')
+  })
+
+  it('getExample maps 404 example_unavailable to an ApiError with an English message', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ detail: 'example_unavailable' }), { status: 404 }),
+        ),
+    )
+    const err = await getExample().catch((e) => e)
+    expect(err).toBeInstanceOf(ApiError)
+    expect(err.status).toBe(404)
+    expect(err.detail).toBe('example_unavailable')
+    expect(err.message).toBe('The example is not available yet.')
   })
 })

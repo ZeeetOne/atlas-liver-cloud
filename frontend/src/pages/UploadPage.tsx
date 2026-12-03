@@ -54,6 +54,9 @@ export default function UploadPage() {
     <>
       <h1>Liver &amp; Tumor Segmentation from MRI</h1>
       <p>Upload a 3D MRI scan (T1 CE-MRI) in .nii or .nii.gz format, up to 200 MB.</p>
+      <p className="muted">
+        Want to see a result first? <Link to="/example">View an example →</Link>
+      </p>
 
       <div
         className={`dropzone${dragging ? ' dragging' : ''}`}

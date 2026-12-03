@@ -17,6 +17,7 @@ Kerjakan berurutan; tiap file bergantung pada file sebelumnya.
 | 09 | [09-budget-killswitch.md](09-budget-killswitch.md) | Budget Rp 85.000 + function kill switch + cara resume | 30 menit |
 | 10 | [10-firebase-hosting-smoke-test.md](10-firebase-hosting-smoke-test.md) | Deploy frontend + smoke test end-to-end | 40 menit |
 | 11 | [11-mematikan-resource.md](11-mematikan-resource.md) | Mematikan resource setelah penilaian | 20 menit |
+| 12 | [12-example-inference.md](12-example-inference.md) | Contoh inference im4 tersimpan untuk halaman `/example` (IAM read-only `examples/` + copy) | 20 menit |
 
 Total kira-kira **5–6 jam**, enaknya dibagi beberapa sesi (mis. 01–04, 05–07, 08–10).
 
