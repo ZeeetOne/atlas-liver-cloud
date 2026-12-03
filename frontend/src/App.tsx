@@ -1,8 +1,9 @@
 import { lazy } from 'react'
-import { Link, Route, Routes } from 'react-router-dom'
+import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import Disclaimer from './components/Disclaimer'
 import PausedBanner from './components/PausedBanner'
 import JobPage from './pages/JobPage'
+import ModelPage from './pages/ModelPage'
 import UploadPage from './pages/UploadPage'
 
 const DevViewerPage = import.meta.env.DEV ? lazy(() => import('./pages/DevViewerPage')) : null
@@ -12,12 +13,22 @@ export default function App() {
     <div className="app">
       <PausedBanner />
       <header className="header">
-        <Link to="/">ATLAS Liver Segmentation</Link>
+        <Link to="/" className="brand">
+          ATLAS Liver Segmentation
+        </Link>
+        <nav className="nav" aria-label="Main">
+          <NavLink to="/" end>
+            Upload
+          </NavLink>
+          <NavLink to="/example">Example</NavLink>
+          <NavLink to="/model">Model</NavLink>
+        </nav>
       </header>
       <main className="main">
         <Routes>
           <Route path="/" element={<UploadPage />} />
           <Route path="/jobs/:id" element={<JobPage />} />
+          <Route path="/model" element={<ModelPage />} />
           {DevViewerPage && <Route path="/dev/viewer" element={<DevViewerPage />} />}
           <Route path="*" element={<p>Page not found.</p>} />
         </Routes>
