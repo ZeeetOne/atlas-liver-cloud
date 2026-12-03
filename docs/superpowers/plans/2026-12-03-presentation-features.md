@@ -63,7 +63,7 @@
 - **Data handling:**
   - Never commit `*.pt`, `*.pth`, `*.nii`, `*.nii.gz`, credentials, or `CLAUDE.md`.
   - Only derived statistics from the dataset go into git.
-  - The reference repo `D:\dev\03_collaboration_projects\tumour-liver-segmentation-atlas-project`
+  - The reference repo `/path/to/tumour-liver-segmentation-atlas-project`
     is read-only.
 - **Git:**
   - Commit per logical change.
@@ -423,7 +423,7 @@
   choice). The script is not part of the Docker image.
 - [ ] **Step 4:** Run backend tests and ruff. Expected: PASS.
 - [ ] **Step 5:** Run the script for real, in the background (~20 min):
-  `uv run python scripts/build_model_report.py --dataset "C:/Users/daffa/Downloads/atlas-train-dataset-1.0.1/atlas-train-dataset-1.0.1/train" --run-dir "D:/dev/03_collaboration_projects/tumour-liver-segmentation-atlas-project/runs/percobaan_ccub_rmau" --model ../models/best.pt`.
+  `uv run python scripts/build_model_report.py --dataset "/path/to/atlas-train-dataset/train" --run-dir "/path/to/tumour-liver-segmentation-atlas-project/runs/percobaan_ccub_rmau" --model ../models/best.pt`.
   Expected:
   - the JSON is written;
   - the im4 Dice is close to the README's (liver ~0.95, tumor ~0.59);

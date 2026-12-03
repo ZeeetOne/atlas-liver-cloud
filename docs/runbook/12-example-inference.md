@@ -21,7 +21,7 @@ terbaru sudah di Hosting (10.4).
 ## Langkah 12.1 — Jalankan im4 di app yang sudah di-deploy, catat job id
 
 - **Console:** buka <https://atlas-liver-cloud.web.app> → upload `im4.nii.gz`
-  (`D:\dev\03_collaboration_projects\tumour-liver-segmentation-atlas-project\modelling\test_data\im4.nii.gz`) →
+  (`<repo-referensi>/modelling/test_data/im4.nii.gz`) →
   tunggu sampai status **Done**.
 - **Job id** ada di URL halaman job: `https://atlas-liver-cloud.web.app/jobs/<JOB_ID>`. Catat.
 - **Kenapa?** Contoh harus berasal dari pipeline cloud yang sama dengan yang dinilai (Pub/Sub → worker → bucket),

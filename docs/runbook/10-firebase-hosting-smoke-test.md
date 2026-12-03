@@ -81,7 +81,7 @@ firebase deploy --only hosting
 ## Smoke test end-to-end
 
 Siapkan file uji `im4.nii.gz` dari repo referensi:
-`D:\dev\03_collaboration_projects\tumour-liver-segmentation-atlas-project\modelling\test_data\im4.nii.gz`.
+`<repo-referensi>/modelling/test_data/im4.nii.gz`.
 Buka beberapa tab Console sekalian: Firestore Data, Cloud Run `atlas-worker` → Logs, Cloud Storage bucket.
 
 | # | Lakukan | Yang diharapkan / cek di mana |
