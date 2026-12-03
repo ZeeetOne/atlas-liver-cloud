@@ -334,8 +334,7 @@ export default function ModelPage() {
             not directly comparable with the full-volume numbers in the evaluation.
           </li>
           <li>
-            <strong>CPU inference time.</strong> The cloud service runs on CPU only, which is slower than GPU
-            inference. The <Link to="/example">Example page</Link> shows the measured times of one recorded run.
+            <strong>CPU inference time.</strong> The cloud service runs on CPU only (no GPU). The <Link to="/example">Example page</Link> shows the measured times of one recorded run.
           </li>
           <li>
             <strong>Not for clinical use.</strong> No clinical validation; for education and demonstration only.

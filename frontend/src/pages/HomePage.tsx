@@ -10,7 +10,7 @@ const CARDS = [
   {
     to: '/dataset',
     title: 'Dataset',
-    text: `ATLAS: contrast-enhanced liver MRI of patients with hepatocellular carcinoma, with liver and tumor masks drawn by a radiologist. We used its ${report.dataset.n_cases} public training cases.`,
+    text: `ATLAS: contrast-enhanced liver MRI of patients with hepatocellular carcinoma, with liver and tumor masks drawn by a radiologist. We used its ${report.dataset.n_cases} openly licensed training cases.`,
   },
   {
     to: '/model',

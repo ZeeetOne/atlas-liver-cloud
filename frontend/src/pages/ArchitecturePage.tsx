@@ -28,7 +28,7 @@ const SERVICES: { name: string; role: string; why: string }[] = [
   {
     name: 'Pub/Sub',
     role: 'Topic atlas-uploads with a push subscription to the worker; dead-letter topic atlas-uploads-dlq; topic atlas-budget for budget alerts.',
-    why: 'Decouples upload from processing. When both worker instances are busy, redelivery with exponential backoff acts as a queue at no extra cost.',
+    why: 'Decouples upload from processing. When both worker instances are busy, redelivery with exponential backoff acts as a queue without a separate queue service.',
   },
   {
     name: 'Firestore',

@@ -81,4 +81,22 @@ describe('App shell', () => {
     renderAt('/architecture')
     expect(container.querySelector('h1')?.textContent).toBe('Cloud architecture')
   })
+
+  it('scrolls to the hash target on navigation', () => {
+    const scrollIntoView = vi.fn()
+    const scrollTo = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo
+    renderAt('/dataset#splits')
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect((scrollIntoView.mock.contexts[0] as HTMLElement).id).toBe('splits')
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('scrolls to the top when there is no hash', () => {
+    const scrollTo = vi.fn()
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo
+    renderAt('/dataset')
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
+  })
 })

@@ -107,7 +107,7 @@ export default function CloudDiagram() {
         <Edge d={`M${browser.x + browser.w},${ROW1 + NH / 2} H${hosting.x}`} arrow={arrow} both />
         <EdgeLabel x={(browser.x + browser.w + hosting.x) / 2} y={ROW1 + NH / 2 - 7} text="HTTPS" />
         <Edge d={`M${hosting.x + hosting.w},${ROW1 + NH / 2} H${api.x}`} arrow={arrow} />
-        <EdgeLabel x={(hosting.x + hosting.w + api.x) / 2} y={ROW1 + NH / 2 - 7} text="/api/** rewrite" />
+        <EdgeLabel x={REGION.x + 6} y={ROW1 + NH / 2 - 7} text="/api/**" anchor="start" />
         <Edge d={`M${api.x + api.w},${ROW1 + NH / 2} H${firestore.x}`} arrow={arrow} both />
         <EdgeLabel x={(api.x + api.w + firestore.x) / 2} y={ROW1 + NH / 2 - 7} text="create job · read status" />
 

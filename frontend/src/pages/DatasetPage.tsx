@@ -14,7 +14,7 @@ export default function DatasetPage() {
     <article className="model-page dataset-page">
       <h1>Dataset</h1>
       <p className="lead">
-        The model was trained on ATLAS, a public liver MRI dataset with liver and tumor masks.
+        The model was trained on ATLAS, an openly licensed liver MRI dataset with liver and tumor masks.
       </p>
       <p className="muted">
         About, Acquisition, Annotations and the official split describe the full official dataset (90 patients), as
@@ -91,7 +91,7 @@ export default function DatasetPage() {
                 <th scope="row">Training</th>
                 <td>60</td>
                 <td>2012–2020</td>
-                <td>Used by this project</td>
+                <td>Released with the images</td>
               </tr>
               <tr>
                 <th scope="row">Test</th>
