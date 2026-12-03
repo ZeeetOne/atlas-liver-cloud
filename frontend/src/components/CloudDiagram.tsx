@@ -1,6 +1,6 @@
 import { useId } from 'react'
 
-const W = 1080
+const W = 1120
 const H = 650
 const NH = 48 // main node height
 const SH = 40 // side-lane node height
@@ -10,7 +10,7 @@ type NodeProps = { x: number; y: number; w: number; h?: number; label: string; s
 function Node({ x, y, w, h = NH, label, sub, kind = '' }: NodeProps) {
   return (
     <g>
-      <rect className={`cd-box ${kind}`} x={x} y={y} width={w} height={h} rx={2} />
+      <rect className={kind ? `cd-box cd-${kind}` : 'cd-box'} x={x} y={y} width={w} height={h} rx={2} />
       <text className="cd-label" x={x + w / 2} y={sub ? y + h / 2 - 3 : y + h / 2} dy={sub ? undefined : '0.35em'} textAnchor="middle">
         {label}
       </text>
@@ -59,11 +59,11 @@ const ROW3 = 330
 const browser = { x: 16, w: 110 }
 const hosting = { x: 176, w: 146 }
 const api = { x: 420, w: 210 }
-const firestore = { x: 830, w: 200 }
-const storage = { x: 380, w: 330 }
-const worker = { x: 780, w: 284 }
+const firestore = { x: 860, w: 210 }
+const storage = { x: 374, w: 340 }
+const worker = { x: 810, w: 296 }
 const pubsub = { x: 470, w: 210 }
-const REGION = { x: 364, y: 30, w: 708, h: 248 }
+const REGION = { x: 364, y: 30, w: 746, h: 248 }
 
 /** The deployed GCP system: request path, event path and the operational side lanes. */
 export default function CloudDiagram() {
@@ -176,8 +176,10 @@ export default function CloudDiagram() {
         />
       </svg>
       <figcaption>
-        The dashed box marks the resources deployed in europe-west9 (Paris): Cloud Run, Cloud Storage and Firestore.
-        Firebase Hosting serves the app from Google&rsquo;s global CDN. On narrow screens, scroll the figure sideways.
+        The dashed box marks the request and processing path in europe-west9 (Paris): Cloud Run, Cloud Storage and
+        Firestore. Firebase Hosting serves the app from Google&rsquo;s global CDN. The operations lanes are not drawn by
+        region; Artifact Registry and the kill-switch function are also in europe-west9. On narrow screens, scroll the
+        figure sideways.
       </figcaption>
     </figure>
   )

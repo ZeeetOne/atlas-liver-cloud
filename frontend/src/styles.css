@@ -417,14 +417,15 @@ progress { width: 100%; height: 12px; accent-color: var(--accent); }
 .arch-head { fill: var(--muted); }
 
 /* ---- Cloud architecture diagram ---- */
-.figure > svg.cloud-diagram { width: 100%; min-width: 760px; height: auto; }
+/* Scales to the figure on desktop; below 1000 px it scrolls instead of shrinking the text. */
+.figure > svg.cloud-diagram { width: 100%; min-width: 1000px; height: auto; }
 .cloud-diagram text { font-family: inherit; }
 .cd-box { fill: var(--bg); stroke: var(--fg); stroke-width: 1.2; }
-.cd-box.main { fill: color-mix(in srgb, var(--accent) 7%, var(--bg)); stroke: var(--accent); }
-.cd-box.side { stroke: var(--chart-axis); }
+.cd-box.cd-main { fill: color-mix(in srgb, var(--accent) 7%, var(--bg)); stroke: var(--accent); }
+.cd-box.cd-side { stroke: var(--chart-axis); }
 .cd-label { fill: var(--fg); font-size: 13px; font-weight: 600; }
 .cd-sub { fill: var(--muted); font-size: 11px; }
-.cd-edge { fill: var(--muted); font-size: 11px; font-style: italic; }
+.cd-edge { fill: var(--muted); font-size: 11px; font-style: italic; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
 .cd-link { fill: none; stroke: var(--muted); stroke-width: 1.4; }
 .cd-head { fill: var(--muted); }
 .cd-region { fill: none; stroke: var(--accent); stroke-width: 1; stroke-dasharray: 6 4; }

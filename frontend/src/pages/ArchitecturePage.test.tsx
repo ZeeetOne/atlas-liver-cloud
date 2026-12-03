@@ -73,6 +73,12 @@ describe('ArchitecturePage', () => {
     for (const label of NODE_LABELS) expect(texts).toContain(label)
   })
 
+  it('uses only cd-prefixed classes inside the diagram (global classes like .main would restyle SVG shapes)', () => {
+    const els = Array.from(container.querySelectorAll('.figure svg [class]'))
+    const stray = els.flatMap((e) => Array.from(e.classList)).filter((c) => !c.startsWith('cd-'))
+    expect(stray).toEqual([])
+  })
+
   it('walks through the seven steps of one job', () => {
     const steps = container.querySelectorAll('section[aria-labelledby="life"] ol > li')
     expect(steps).toHaveLength(7)
@@ -107,6 +113,7 @@ describe('ArchitecturePage', () => {
   it('links measured timing to the recorded example and gives no time estimates', () => {
     const links = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'))
     expect(links).toContain('/example')
+    expect(container.textContent).not.toMatch(/limited rights/)
     expect(container.textContent).not.toMatch(/typically|about \d+ min|~\s*\d+\s*min/i)
   })
 })

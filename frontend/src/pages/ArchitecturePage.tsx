@@ -43,7 +43,7 @@ const SERVICES: { name: string; role: string; why: string }[] = [
   {
     name: 'Cloud Build',
     role: 'Runs cloudbuild.yaml: tests, builds both images, pushes them, deploys both services.',
-    why: 'Builds run on Google’s machines, reproducibly from the repository, deploying as a service account with limited rights.',
+    why: 'Builds run on Google’s machines, reproducibly from the repository, not on a laptop.',
   },
   {
     name: 'Artifact Registry',
@@ -203,7 +203,7 @@ export default function ArchitecturePage() {
             frontend tests and build.
           </li>
           <li>
-            <strong>Cloud Build trigger atlas-deploy</strong>, started from main: unit tests → build the two images →
+            <strong>Cloud Build trigger atlas-deploy</strong>, run manually against main: unit tests → build the two images →
             push them to Artifact Registry → deploy atlas-api and atlas-worker to Cloud Run.
           </li>
           <li>
